@@ -1,0 +1,3716 @@
+{
+  "realm": "urubu",
+  "displayName": "Urubu do Pix",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "bruteForceProtected": false,
+  "accessTokenLifespan": 3600,
+  "ssoSessionIdleTimeout": 36000,
+  "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "realm": [
+      {
+        "name": "cliente",
+        "description": "Cliente final de um PSP; único papel aceito pela política do OPA"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "urubu-app",
+      "name": "Urubu do Pix (app e testes)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "http://localhost:*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "defaultClientScopes": [
+        "basic",
+        "profile",
+        "roles",
+        "email",
+        "web-origins",
+        "acr"
+      ],
+      "optionalClientScopes": [
+        "offline_access"
+      ],
+      "protocolMappers": [
+        {
+          "name": "ispb",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "access.token.claim": "true",
+            "aggregate.attrs": "false",
+            "claim.name": "ispb",
+            "id.token.claim": "true",
+            "introspection.token.claim": "true",
+            "jsonType.label": "String",
+            "multivalued": "false",
+            "user.attribute": "ispb",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "preferred_username",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "access.token.claim": "true",
+            "claim.name": "preferred_username",
+            "id.token.claim": "true",
+            "introspection.token.claim": "true",
+            "jsonType.label": "String",
+            "user.attribute": "username",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "realm_access_roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "access.token.claim": "true",
+            "claim.name": "realm_access.roles",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "cliente-a-001",
+      "enabled": true,
+      "email": "cliente-a-001@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 001",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-002",
+      "enabled": true,
+      "email": "cliente-a-002@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 002",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-003",
+      "enabled": true,
+      "email": "cliente-a-003@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 003",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-004",
+      "enabled": true,
+      "email": "cliente-a-004@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 004",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-005",
+      "enabled": true,
+      "email": "cliente-a-005@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 005",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-006",
+      "enabled": true,
+      "email": "cliente-a-006@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 006",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-007",
+      "enabled": true,
+      "email": "cliente-a-007@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 007",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-008",
+      "enabled": true,
+      "email": "cliente-a-008@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 008",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-009",
+      "enabled": true,
+      "email": "cliente-a-009@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 009",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-010",
+      "enabled": true,
+      "email": "cliente-a-010@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 010",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-011",
+      "enabled": true,
+      "email": "cliente-a-011@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 011",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-012",
+      "enabled": true,
+      "email": "cliente-a-012@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 012",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-013",
+      "enabled": true,
+      "email": "cliente-a-013@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 013",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-014",
+      "enabled": true,
+      "email": "cliente-a-014@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 014",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-015",
+      "enabled": true,
+      "email": "cliente-a-015@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 015",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-016",
+      "enabled": true,
+      "email": "cliente-a-016@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 016",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-017",
+      "enabled": true,
+      "email": "cliente-a-017@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 017",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-018",
+      "enabled": true,
+      "email": "cliente-a-018@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 018",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-019",
+      "enabled": true,
+      "email": "cliente-a-019@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 019",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-020",
+      "enabled": true,
+      "email": "cliente-a-020@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 020",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-021",
+      "enabled": true,
+      "email": "cliente-a-021@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 021",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-022",
+      "enabled": true,
+      "email": "cliente-a-022@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 022",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-023",
+      "enabled": true,
+      "email": "cliente-a-023@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 023",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-024",
+      "enabled": true,
+      "email": "cliente-a-024@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 024",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-025",
+      "enabled": true,
+      "email": "cliente-a-025@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 025",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-026",
+      "enabled": true,
+      "email": "cliente-a-026@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 026",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-027",
+      "enabled": true,
+      "email": "cliente-a-027@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 027",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-028",
+      "enabled": true,
+      "email": "cliente-a-028@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 028",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-029",
+      "enabled": true,
+      "email": "cliente-a-029@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 029",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-030",
+      "enabled": true,
+      "email": "cliente-a-030@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 030",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-031",
+      "enabled": true,
+      "email": "cliente-a-031@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 031",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-032",
+      "enabled": true,
+      "email": "cliente-a-032@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 032",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-033",
+      "enabled": true,
+      "email": "cliente-a-033@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 033",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-034",
+      "enabled": true,
+      "email": "cliente-a-034@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 034",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-035",
+      "enabled": true,
+      "email": "cliente-a-035@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 035",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-036",
+      "enabled": true,
+      "email": "cliente-a-036@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 036",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-037",
+      "enabled": true,
+      "email": "cliente-a-037@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 037",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-038",
+      "enabled": true,
+      "email": "cliente-a-038@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 038",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-039",
+      "enabled": true,
+      "email": "cliente-a-039@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 039",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-040",
+      "enabled": true,
+      "email": "cliente-a-040@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 040",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-041",
+      "enabled": true,
+      "email": "cliente-a-041@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 041",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-042",
+      "enabled": true,
+      "email": "cliente-a-042@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 042",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-043",
+      "enabled": true,
+      "email": "cliente-a-043@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 043",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-044",
+      "enabled": true,
+      "email": "cliente-a-044@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 044",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-045",
+      "enabled": true,
+      "email": "cliente-a-045@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 045",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-046",
+      "enabled": true,
+      "email": "cliente-a-046@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 046",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-047",
+      "enabled": true,
+      "email": "cliente-a-047@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 047",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-048",
+      "enabled": true,
+      "email": "cliente-a-048@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 048",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-049",
+      "enabled": true,
+      "email": "cliente-a-049@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 049",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-a-050",
+      "enabled": true,
+      "email": "cliente-a-050@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "A 050",
+      "attributes": {
+        "ispb": [
+          "00000001"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-001",
+      "enabled": true,
+      "email": "cliente-b-001@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 001",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-002",
+      "enabled": true,
+      "email": "cliente-b-002@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 002",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-003",
+      "enabled": true,
+      "email": "cliente-b-003@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 003",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-004",
+      "enabled": true,
+      "email": "cliente-b-004@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 004",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-005",
+      "enabled": true,
+      "email": "cliente-b-005@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 005",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-006",
+      "enabled": true,
+      "email": "cliente-b-006@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 006",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-007",
+      "enabled": true,
+      "email": "cliente-b-007@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 007",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-008",
+      "enabled": true,
+      "email": "cliente-b-008@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 008",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-009",
+      "enabled": true,
+      "email": "cliente-b-009@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 009",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-010",
+      "enabled": true,
+      "email": "cliente-b-010@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 010",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-011",
+      "enabled": true,
+      "email": "cliente-b-011@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 011",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-012",
+      "enabled": true,
+      "email": "cliente-b-012@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 012",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-013",
+      "enabled": true,
+      "email": "cliente-b-013@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 013",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-014",
+      "enabled": true,
+      "email": "cliente-b-014@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 014",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-015",
+      "enabled": true,
+      "email": "cliente-b-015@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 015",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-016",
+      "enabled": true,
+      "email": "cliente-b-016@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 016",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-017",
+      "enabled": true,
+      "email": "cliente-b-017@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 017",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-018",
+      "enabled": true,
+      "email": "cliente-b-018@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 018",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-019",
+      "enabled": true,
+      "email": "cliente-b-019@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 019",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-020",
+      "enabled": true,
+      "email": "cliente-b-020@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 020",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-021",
+      "enabled": true,
+      "email": "cliente-b-021@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 021",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-022",
+      "enabled": true,
+      "email": "cliente-b-022@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 022",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-023",
+      "enabled": true,
+      "email": "cliente-b-023@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 023",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-024",
+      "enabled": true,
+      "email": "cliente-b-024@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 024",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-025",
+      "enabled": true,
+      "email": "cliente-b-025@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 025",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-026",
+      "enabled": true,
+      "email": "cliente-b-026@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 026",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-027",
+      "enabled": true,
+      "email": "cliente-b-027@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 027",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-028",
+      "enabled": true,
+      "email": "cliente-b-028@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 028",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-029",
+      "enabled": true,
+      "email": "cliente-b-029@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 029",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-030",
+      "enabled": true,
+      "email": "cliente-b-030@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 030",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-031",
+      "enabled": true,
+      "email": "cliente-b-031@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 031",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-032",
+      "enabled": true,
+      "email": "cliente-b-032@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 032",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-033",
+      "enabled": true,
+      "email": "cliente-b-033@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 033",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-034",
+      "enabled": true,
+      "email": "cliente-b-034@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 034",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-035",
+      "enabled": true,
+      "email": "cliente-b-035@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 035",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-036",
+      "enabled": true,
+      "email": "cliente-b-036@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 036",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-037",
+      "enabled": true,
+      "email": "cliente-b-037@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 037",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-038",
+      "enabled": true,
+      "email": "cliente-b-038@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 038",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-039",
+      "enabled": true,
+      "email": "cliente-b-039@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 039",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-040",
+      "enabled": true,
+      "email": "cliente-b-040@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 040",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-041",
+      "enabled": true,
+      "email": "cliente-b-041@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 041",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-042",
+      "enabled": true,
+      "email": "cliente-b-042@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 042",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-043",
+      "enabled": true,
+      "email": "cliente-b-043@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 043",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-044",
+      "enabled": true,
+      "email": "cliente-b-044@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 044",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-045",
+      "enabled": true,
+      "email": "cliente-b-045@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 045",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-046",
+      "enabled": true,
+      "email": "cliente-b-046@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 046",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-047",
+      "enabled": true,
+      "email": "cliente-b-047@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 047",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-048",
+      "enabled": true,
+      "email": "cliente-b-048@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 048",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-049",
+      "enabled": true,
+      "email": "cliente-b-049@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 049",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-b-050",
+      "enabled": true,
+      "email": "cliente-b-050@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "B 050",
+      "attributes": {
+        "ispb": [
+          "00000002"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-001",
+      "enabled": true,
+      "email": "cliente-c-001@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 001",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-002",
+      "enabled": true,
+      "email": "cliente-c-002@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 002",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-003",
+      "enabled": true,
+      "email": "cliente-c-003@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 003",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-004",
+      "enabled": true,
+      "email": "cliente-c-004@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 004",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-005",
+      "enabled": true,
+      "email": "cliente-c-005@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 005",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-006",
+      "enabled": true,
+      "email": "cliente-c-006@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 006",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-007",
+      "enabled": true,
+      "email": "cliente-c-007@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 007",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-008",
+      "enabled": true,
+      "email": "cliente-c-008@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 008",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-009",
+      "enabled": true,
+      "email": "cliente-c-009@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 009",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-010",
+      "enabled": true,
+      "email": "cliente-c-010@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 010",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-011",
+      "enabled": true,
+      "email": "cliente-c-011@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 011",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-012",
+      "enabled": true,
+      "email": "cliente-c-012@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 012",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-013",
+      "enabled": true,
+      "email": "cliente-c-013@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 013",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-014",
+      "enabled": true,
+      "email": "cliente-c-014@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 014",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-015",
+      "enabled": true,
+      "email": "cliente-c-015@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 015",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-016",
+      "enabled": true,
+      "email": "cliente-c-016@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 016",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-017",
+      "enabled": true,
+      "email": "cliente-c-017@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 017",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-018",
+      "enabled": true,
+      "email": "cliente-c-018@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 018",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-019",
+      "enabled": true,
+      "email": "cliente-c-019@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 019",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-020",
+      "enabled": true,
+      "email": "cliente-c-020@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 020",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-021",
+      "enabled": true,
+      "email": "cliente-c-021@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 021",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-022",
+      "enabled": true,
+      "email": "cliente-c-022@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 022",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-023",
+      "enabled": true,
+      "email": "cliente-c-023@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 023",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-024",
+      "enabled": true,
+      "email": "cliente-c-024@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 024",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-025",
+      "enabled": true,
+      "email": "cliente-c-025@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 025",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-026",
+      "enabled": true,
+      "email": "cliente-c-026@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 026",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-027",
+      "enabled": true,
+      "email": "cliente-c-027@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 027",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-028",
+      "enabled": true,
+      "email": "cliente-c-028@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 028",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-029",
+      "enabled": true,
+      "email": "cliente-c-029@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 029",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-030",
+      "enabled": true,
+      "email": "cliente-c-030@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 030",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-031",
+      "enabled": true,
+      "email": "cliente-c-031@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 031",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-032",
+      "enabled": true,
+      "email": "cliente-c-032@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 032",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-033",
+      "enabled": true,
+      "email": "cliente-c-033@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 033",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-034",
+      "enabled": true,
+      "email": "cliente-c-034@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 034",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-035",
+      "enabled": true,
+      "email": "cliente-c-035@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 035",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-036",
+      "enabled": true,
+      "email": "cliente-c-036@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 036",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-037",
+      "enabled": true,
+      "email": "cliente-c-037@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 037",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-038",
+      "enabled": true,
+      "email": "cliente-c-038@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 038",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-039",
+      "enabled": true,
+      "email": "cliente-c-039@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 039",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-040",
+      "enabled": true,
+      "email": "cliente-c-040@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 040",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-041",
+      "enabled": true,
+      "email": "cliente-c-041@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 041",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-042",
+      "enabled": true,
+      "email": "cliente-c-042@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 042",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-043",
+      "enabled": true,
+      "email": "cliente-c-043@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 043",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-044",
+      "enabled": true,
+      "email": "cliente-c-044@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 044",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-045",
+      "enabled": true,
+      "email": "cliente-c-045@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 045",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-046",
+      "enabled": true,
+      "email": "cliente-c-046@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 046",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-047",
+      "enabled": true,
+      "email": "cliente-c-047@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 047",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-048",
+      "enabled": true,
+      "email": "cliente-c-048@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 048",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-049",
+      "enabled": true,
+      "email": "cliente-c-049@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 049",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "cliente-c-050",
+      "enabled": true,
+      "email": "cliente-c-050@urubu.pix",
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "C 050",
+      "attributes": {
+        "ispb": [
+          "00000003"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "urubu123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ],
+      "requiredActions": []
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"max\":255,\"min\":3},\"up-username-not-idn-homograph\":{},\"username-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"ispb\",\"displayName\":\"ISPB do banco\",\"validations\":{\"pattern\":{\"error-message\":\"ISPB deve ter 8 dígitos\",\"pattern\":\"^[0-9]{8}$\"}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"}]}"
+          ]
+        }
+      }
+    ]
+  }
+}
