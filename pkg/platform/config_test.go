@@ -99,7 +99,7 @@ func TestEnvList(t *testing.T) {
 func TestLoadCommonDefaults(t *testing.T) {
 	for _, k := range []string{
 		"SERVICE_NAME", "LOG_LEVEL", "HTTP_ADDR", "OPS_ADDR", "OTEL_EXPORTER_OTLP_ENDPOINT",
-		"OTEL_SAMPLE_RATIO",
+		"OTEL_SAMPLE_RATIO", "TLS_ENABLED", "TLS_CA_FILE", "TLS_CERT_FILE", "TLS_KEY_FILE",
 	} {
 		t.Setenv(k, "") // vazia equivale a ausente
 	}
@@ -112,6 +112,7 @@ func TestLoadCommonDefaults(t *testing.T) {
 		OpsAddr:     ":9100",
 		SampleRatio: 1.0,
 	}, c)
+	assert.False(t, c.TLS.Enabled)
 }
 
 func TestLoadCommonFromEnv(t *testing.T) {
@@ -121,6 +122,10 @@ func TestLoadCommonFromEnv(t *testing.T) {
 	t.Setenv("OPS_ADDR", ":9200")
 	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://jaeger:4318")
 	t.Setenv("OTEL_SAMPLE_RATIO", "0.1")
+	t.Setenv("TLS_ENABLED", "true")
+	t.Setenv("TLS_CA_FILE", "/certs/ca.crt")
+	t.Setenv("TLS_CERT_FILE", "/certs/psp-b.crt")
+	t.Setenv("TLS_KEY_FILE", "/certs/psp-b.key")
 
 	c := LoadCommon("psp")
 	assert.Equal(t, Common{
@@ -130,5 +135,11 @@ func TestLoadCommonFromEnv(t *testing.T) {
 		OpsAddr:      ":9200",
 		OTLPEndpoint: "http://jaeger:4318",
 		SampleRatio:  0.1,
+		TLS: TLSConfig{
+			Enabled:  true,
+			CAFile:   "/certs/ca.crt",
+			CertFile: "/certs/psp-b.crt",
+			KeyFile:  "/certs/psp-b.key",
+		},
 	}, c)
 }

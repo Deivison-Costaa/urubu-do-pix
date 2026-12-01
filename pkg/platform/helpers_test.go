@@ -2,11 +2,20 @@ package platform
 
 import (
 	"bytes"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/json"
+	"encoding/pem"
 	"log"
 	"log/slog"
+	"math/big"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -172,4 +181,94 @@ func assertDown(t *testing.T, c *http.Client, url string, msgAndArgs ...any) {
 		_ = resp.Body.Close()
 	}
 	assert.Error(t, err, msgAndArgs...)
+}
+
+// ---------------------------------------------------------------- PKI
+
+// testPKI é uma CA ECDSA P-256 em memória que emite certificados gravados em
+// um diretório temporário.
+type testPKI struct {
+	dir    string
+	caFile string
+	ca     *x509.Certificate
+	caKey  *ecdsa.PrivateKey
+	serial int64
+}
+
+func newTestPKI(t *testing.T) *testPKI {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require.NoError(t, err)
+	tmpl := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{CommonName: "urubu test ca"},
+		NotBefore:             time.Now().Add(-time.Hour),
+		NotAfter:              time.Now().Add(time.Hour),
+		IsCA:                  true,
+		BasicConstraintsValid: true,
+		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	require.NoError(t, err)
+	ca, err := x509.ParseCertificate(der)
+	require.NoError(t, err)
+
+	p := &testPKI{dir: t.TempDir(), ca: ca, caKey: key, serial: 1}
+	p.caFile = filepath.Join(p.dir, "ca.crt")
+	writePEM(t, p.caFile, "CERTIFICATE", der)
+	return p
+}
+
+// issue emite um certificado com o CN dado (válido para localhost e 127.0.0.1,
+// com uso de servidor e de cliente) e devolve a TLSConfig que o referencia.
+func (p *testPKI) issue(t *testing.T, cn string) TLSConfig {
+	t.Helper()
+	return p.issueUsages(t, cn, x509.ExtKeyUsageServerAuth, x509.ExtKeyUsageClientAuth)
+}
+
+func (p *testPKI) issueUsages(t *testing.T, cn string, usages ...x509.ExtKeyUsage) TLSConfig {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require.NoError(t, err)
+	p.serial++
+	tmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(p.serial),
+		Subject:      pkix.Name{CommonName: cn},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(time.Hour),
+		KeyUsage:     x509.KeyUsageDigitalSignature,
+		ExtKeyUsage:  usages,
+		DNSNames:     []string{"localhost", cn},
+		IPAddresses:  []net.IP{net.ParseIP("127.0.0.1"), net.ParseIP("::1")},
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, p.ca, &key.PublicKey, p.caKey)
+	require.NoError(t, err)
+	keyDER, err := x509.MarshalPKCS8PrivateKey(key)
+	require.NoError(t, err)
+
+	cfg := TLSConfig{
+		Enabled:  true,
+		CAFile:   p.caFile,
+		CertFile: filepath.Join(p.dir, cn+".crt"),
+		KeyFile:  filepath.Join(p.dir, cn+".key"),
+	}
+	writePEM(t, cfg.CertFile, "CERTIFICATE", der)
+	writePEM(t, cfg.KeyFile, "PRIVATE KEY", keyDER)
+	return cfg
+}
+
+// mustPool lê uma CA em PEM para um x509.CertPool.
+func mustPool(t *testing.T, caFile string) *x509.CertPool {
+	t.Helper()
+	data, err := os.ReadFile(caFile)
+	require.NoError(t, err)
+	pool := x509.NewCertPool()
+	require.True(t, pool.AppendCertsFromPEM(data))
+	return pool
+}
+
+func writePEM(t *testing.T, path, kind string, der []byte) {
+	t.Helper()
+	data := pem.EncodeToMemory(&pem.Block{Type: kind, Bytes: der})
+	require.NoError(t, os.WriteFile(path, data, 0o600))
 }

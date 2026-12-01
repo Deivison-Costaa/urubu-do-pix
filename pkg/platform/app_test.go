@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -244,6 +245,133 @@ func TestServeAPIPlainHTTP(t *testing.T) {
 	}
 	assertDown(t, c, "http://"+addr+"/v1/ping", "porta fechada depois do shutdown")
 }
+
+func TestServeAPIWithMTLS(t *testing.T) {
+	captureLogs(t)
+	pki := newTestPKI(t)
+	addr := freeAddr(t)
+
+	server := newTestApp(Common{ServiceName: "dict", HTTPAddr: addr, TLS: pki.issue(t, "dict")})
+	mux := http.NewServeMux()
+	mux.Handle("GET /who", server.RequirePeers("gateway", "psp-*")(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, PeerIdentity(r))
+	})))
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- server.ServeAPI(ctx, mux) }()
+
+	var clients []*http.Client
+	newClient := func(cn string) *http.Client {
+		app := newTestApp(Common{ServiceName: cn, TLS: pki.issue(t, cn)})
+		c, err := app.HTTPClient("localhost", 3*time.Second)
+		require.NoError(t, err)
+		clients = append(clients, c)
+		return c
+	}
+	url := "https://" + addr + "/who"
+
+	psp := newClient("psp-a")
+	waitHTTP(t, psp, url)
+	status, body := httpGetBody(t, psp, url)
+	assert.Equal(t, http.StatusOK, status)
+	assert.Equal(t, "psp-a", body)
+
+	status, _ = httpGetBody(t, newClient("intruso"), url)
+	assert.Equal(t, http.StatusForbidden, status)
+
+	// HTTP simples numa porta TLS não funciona.
+	resp, err := plainClient().Get("http://" + addr + "/who")
+	if err == nil {
+		defer resp.Body.Close()
+		assert.NotEqual(t, http.StatusOK, resp.StatusCode)
+	}
+
+	// Conexões keep-alive ociosas dos clientes atrasariam o Shutdown.
+	for _, c := range clients {
+		c.CloseIdleConnections()
+	}
+	cancel()
+	select {
+	case err := <-done:
+		assert.NoError(t, err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("ServeAPI não retornou depois do cancelamento")
+	}
+}
+
+func TestServeAPIBadTLSConfig(t *testing.T) {
+	captureLogs(t)
+	app := newTestApp(Common{
+		ServiceName: "x",
+		HTTPAddr:    freeAddr(t),
+		TLS:         TLSConfig{Enabled: true, CAFile: "/nao/existe", CertFile: "/nao/existe", KeyFile: "/nao/existe"},
+	})
+	err := app.ServeAPI(context.Background(), http.NewServeMux())
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "server tls")
+}
+
+// ---------------------------------------------------------------- acessores de TLS do App
+
+func TestAppTLSDisabled(t *testing.T) {
+	app := newTestApp(Common{ServiceName: "x", TLS: TLSConfig{Enabled: false, CAFile: "/ignorado"}})
+
+	s, err := app.ServerTLS()
+	assert.NoError(t, err)
+	assert.Nil(t, s)
+
+	c, err := app.ClientTLS("dict")
+	assert.NoError(t, err)
+	assert.Nil(t, c)
+
+	client, err := app.HTTPClient("dict", 2*time.Second)
+	require.NoError(t, err)
+	assert.Equal(t, 2*time.Second, client.Timeout)
+
+	called := false
+	h := app.RequirePeers("so-o-gateway")(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { called = true }))
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+	assert.True(t, called, "sem TLS a checagem de CN é ignorada")
+}
+
+func TestAppTLSEnabled(t *testing.T) {
+	pki := newTestPKI(t)
+	app := newTestApp(Common{ServiceName: "psp-a", TLS: pki.issue(t, "psp-a")})
+
+	s, err := app.ServerTLS()
+	require.NoError(t, err)
+	require.NotNil(t, s)
+
+	c, err := app.ClientTLS("dict")
+	require.NoError(t, err)
+	require.NotNil(t, c)
+	assert.Equal(t, "dict", c.ServerName)
+
+	client, err := app.HTTPClient("dict", time.Second)
+	require.NoError(t, err)
+	assert.NotNil(t, client)
+
+	// Arquivos ruins viram erro, não panic.
+	bad := newTestApp(Common{ServiceName: "x", TLS: TLSConfig{Enabled: true}})
+	_, err = bad.ServerTLS()
+	assert.Error(t, err)
+	_, err = bad.ClientTLS("")
+	assert.Error(t, err)
+	_, err = bad.HTTPClient("", time.Second)
+	assert.Error(t, err)
+
+	// Com TLS ligado e sem certificado de cliente, RequirePeers nega.
+	denied := app.RequirePeers("psp-*")(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Error("handler não deveria ser chamado")
+	}))
+	rec := httptest.NewRecorder()
+	denied.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	assert.Equal(t, http.StatusForbidden, rec.Code)
+}
+
+// ---------------------------------------------------------------- Serve
 
 func TestServeNoServers(t *testing.T) {
 	assert.Error(t, Serve(context.Background(), nil))

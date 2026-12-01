@@ -2,6 +2,7 @@ package platform
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -93,7 +94,7 @@ func run(parent context.Context, name string, fn func(ctx context.Context, app *
 
 	logger.Info("service starting",
 		"http_addr", cfg.HTTPAddr, "ops_addr", cfg.OpsAddr,
-		"tracing", cfg.OTLPEndpoint != "")
+		"tls", cfg.TLS.Enabled, "tracing", cfg.OTLPEndpoint != "")
 
 	code := 0
 	if err := fn(ctx, app); err != nil && !errors.Is(err, context.Canceled) {
@@ -116,23 +117,55 @@ func run(parent context.Context, name string, fn func(ctx context.Context, app *
 	return code
 }
 
-// HTTPClient cria um cliente HTTP para chamar outro serviço.
+// ServerTLS devolve a configuração mTLS de servidor, ou nil, nil se o TLS
+// estiver desligado (TLS_ENABLED=false).
+func (a *App) ServerTLS() (*tls.Config, error) {
+	if !a.Config.TLS.Enabled {
+		return nil, nil
+	}
+	return ServerTLS(a.Config.TLS)
+}
+
+// ClientTLS devolve a configuração mTLS de cliente para falar com serverName,
+// ou nil, nil se o TLS estiver desligado.
+func (a *App) ClientTLS(serverName string) (*tls.Config, error) {
+	if !a.Config.TLS.Enabled {
+		return nil, nil
+	}
+	return ClientTLS(a.Config.TLS, serverName)
+}
+
+// RequirePeers é o RequirePeers do pacote com enabled = TLS_ENABLED.
+func (a *App) RequirePeers(allowed ...string) func(http.Handler) http.Handler {
+	return RequirePeers(a.Config.TLS.Enabled, allowed...)
+}
+
+// HTTPClient cria um cliente HTTP para chamar outro serviço, com mTLS quando
+// habilitado. Veja ClientTLS para o significado de serverName.
 //
 // HTTP_CLIENT_HTTP1_ONLY (bool) e HTTP_CLIENT_MAX_CONN_AGE (duração) ligam as
 // ClientOptions, para o tráfego se espalhar pelas réplicas de um Service do
 // Kubernetes (ambos desligados por padrão).
-func (a *App) HTTPClient(timeout time.Duration) *http.Client {
-	return NewHTTPClientWithOptions(nil, timeout, ClientOptions{
+func (a *App) HTTPClient(serverName string, timeout time.Duration) (*http.Client, error) {
+	tlsCfg, err := a.ClientTLS(serverName)
+	if err != nil {
+		return nil, fmt.Errorf("client tls: %w", err)
+	}
+	return NewHTTPClientWithOptions(tlsCfg, timeout, ClientOptions{
 		HTTP1Only:  EnvBool("HTTP_CLIENT_HTTP1_ONLY", false),
 		MaxConnAge: EnvDuration("HTTP_CLIENT_MAX_CONN_AGE", 0),
-	})
+	}), nil
 }
 
-// ServeAPI serve h em HTTPAddr, envolvido por
+// ServeAPI serve h em HTTPAddr (HTTPS com mTLS se habilitado), envolvido por
 // Instrument, e bloqueia até ctx ser cancelado; então encerra graciosamente
 // (até 10s). Devolve nil num encerramento limpo.
 func (a *App) ServeAPI(ctx context.Context, h http.Handler) error {
-	srv := NewServer(a.Config.HTTPAddr, Instrument(a.Config.ServiceName, a.Registry, h), nil)
+	tlsCfg, err := a.ServerTLS()
+	if err != nil {
+		return fmt.Errorf("server tls: %w", err)
+	}
+	srv := NewServer(a.Config.HTTPAddr, Instrument(a.Config.ServiceName, a.Registry, h), tlsCfg)
 	return Serve(ctx, a.Logger, srv)
 }
 

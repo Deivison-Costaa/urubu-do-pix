@@ -1,5 +1,5 @@
 // Package platform é a base comum de todos os serviços do Urubu do Pix:
-// configuração por variáveis de ambiente, logs estruturados, servidor e
+// configuração por variáveis de ambiente, logs estruturados, mTLS, servidor e
 // cliente HTTP instrumentados, endpoints operacionais (/metrics, /healthz,
 // /readyz), tracing distribuído e o runner que amarra tudo (Run).
 package platform
@@ -130,14 +130,24 @@ func warnInvalidEnv(key, value string, err error) {
 	slog.Warn("invalid environment value, using default", "key", key, "value", value, "error", err.Error())
 }
 
+// TLSConfig descreve os arquivos de mTLS de um serviço. Com Enabled=false o
+// serviço fala HTTP simples (usado nos testes).
+type TLSConfig struct {
+	Enabled  bool
+	CAFile   string // CA que assina todos os certificados da malha
+	CertFile string // certificado do serviço (o CN é a identidade, ex.: psp-a)
+	KeyFile  string // chave privada do serviço
+}
+
 // Common reúne a configuração que todo serviço compartilha.
 type Common struct {
 	ServiceName  string
 	LogLevel     string
-	HTTPAddr     string  // API
+	HTTPAddr     string  // API (HTTPS com mTLS quando TLS.Enabled)
 	OpsAddr      string  // /metrics, /healthz, /readyz (HTTP simples)
 	OTLPEndpoint string  // vazio desliga o tracing
 	SampleRatio  float64 // fração de traces amostrados (0 a 1)
+	TLS          TLSConfig
 }
 
 // LoadCommon lê a configuração comum do ambiente. defaultName é usado quando
@@ -150,5 +160,11 @@ func LoadCommon(defaultName string) Common {
 		OpsAddr:      Env("OPS_ADDR", ":9100"),
 		OTLPEndpoint: Env("OTEL_EXPORTER_OTLP_ENDPOINT", ""),
 		SampleRatio:  EnvFloat("OTEL_SAMPLE_RATIO", 1.0),
+		TLS: TLSConfig{
+			Enabled:  EnvBool("TLS_ENABLED", false),
+			CAFile:   Env("TLS_CA_FILE", ""),
+			CertFile: Env("TLS_CERT_FILE", ""),
+			KeyFile:  Env("TLS_KEY_FILE", ""),
+		},
 	}
 }
