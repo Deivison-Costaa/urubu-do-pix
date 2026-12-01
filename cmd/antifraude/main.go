@@ -1,20 +1,27 @@
-// Comando antifraude calcula o score de risco de cada pagamento.
-// É sem estado (stateless), o que permite escalar réplicas e fazer o
-// canary release previsto para o Projeto 03.
+// Comando antifraude sobe o serviço que dá o score de risco de cada pagamento
+// (seção 6.4 dos contratos).
 package main
 
 import (
 	"context"
-	"log/slog"
+	"fmt"
 
-	"github.com/Deivison-Costaa/urubu-do-pix/internal/plataforma/app"
-	"github.com/Deivison-Costaa/urubu-do-pix/internal/plataforma/config"
+	"github.com/Deivison-Costaa/urubu-do-pix/internal/antifraude"
+	"github.com/Deivison-Costaa/urubu-do-pix/pkg/platform"
 )
 
 func main() {
-	app.Principal(app.Servico{Nome: "antifraude", Montar: montar})
-}
+	platform.Run("antifraude", func(ctx context.Context, app *platform.App) error {
+		cfg, err := antifraude.LoadConfig()
+		if err != nil {
+			return fmt.Errorf("load config: %w", err)
+		}
+		app.Logger.Info("antifraude configured",
+			"model_version", cfg.ModelVersion,
+			"reject_score", cfg.RejectScore,
+			"latency", cfg.Latency.String(),
+			"error_rate", cfg.ErrorRate)
 
-func montar(context.Context, *config.Leitor, *slog.Logger) (app.Montagem, error) {
-	return app.Montagem{}, nil
+		return app.ServeAPI(ctx, antifraude.NewHandler(cfg, app.Registry, app.RequirePeers))
+	})
 }
