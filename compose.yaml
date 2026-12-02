@@ -1,245 +1,659 @@
-# Ambiente local do Urubu do Pix.
-#   cp .env.example .env
-#   docker compose up -d --build --wait
-#   docker compose --profile observabilidade up -d   # Prometheus e Grafana
+# Urubu do Pix: ambiente completo na máquina local.
 #
-# Redes: cada serviço só alcança o próprio banco (database-per-service
-# também na rede) e só o gateway e os PSPs ficam na rede de borda.
+#   cp .env.example .env   (opcional: troca portas de host ocupadas)
+#   make up                sobe tudo (build da imagem Go + certificados + serviços)
+#   make down              derruba (mantém os volumes)
+#   make clean             derruba e apaga volumes e certificados
+#
+# Redes (ADR-0003): cada contêiner só entra nas redes de que precisa.
+#   borda            gateway, Keycloak, OPA e PSPs: o único caminho de fora para dentro
+#   nucleo           PSPs, SPI, DICT, antifraude, auditor, Redpanda e Toxiproxy
+#   observabilidade  Prometheus, Grafana, Jaeger e quem exporta métricas ou traces
+#   db-*             internas (sem saída): cada serviço só alcança o próprio banco
+# O teste de fumaça (scripts/fumaca.sh) confere essa separação.
+#
+# Portas de host: todas por variável (lista em .env.example), escutando só em
+# 127.0.0.1. Para acessar de outra máquina, BIND_ADDR=0.0.0.0. Os bancos e o
+# Redis ficam em redes internas e não têm porta de host: para inspecionar, use
+# `docker compose exec pg-spi psql -U urubu spi`.
+name: urubu
 
-name: urubu-do-pix
+# ---------------------------------------------------------------------------
+# Blocos reutilizáveis (âncoras YAML)
+# ---------------------------------------------------------------------------
 
-x-servico: &servico
-  build: &build
+# Todos os serviços Go usam a MESMA imagem (deploy/docker/Dockerfile), com todos
+# os binários em /app/. Cada serviço escolhe o seu pelo `entrypoint`.
+x-go-image: &go-image
+  image: urubu-do-pix:dev
+  build:
     context: .
     dockerfile: deploy/docker/Dockerfile
-    args:
-      VERSAO: ${VERSAO:-dev}
-  restart: unless-stopped
-  read_only: true
-  security_opt: ["no-new-privileges:true"]
-  cap_drop: [ALL]
-  environment: &ambiente
-    LOG_LEVEL: info
-    HTTP_ADDR: ":8080"
 
-x-postgres: &postgres
-  image: postgres:18.6-alpine
+# Ordem de subida: nenhum serviço Go sobe antes de os certificados existirem.
+# Quem declara `depends_on` próprio precisa repetir esta entrada (o YAML não
+# mescla mapas aninhados), por isso ela é uma âncora própria: `<<: *wait-certgen`.
+x-wait-certgen: &wait-certgen
+  certgen:
+    condition: service_completed_successfully
+
+# Endurecimento (Projeto 02): sistema de arquivos somente leitura, nenhuma
+# capability do kernel e sem ganho de privilégio por setuid. Quem precisa
+# escrever em algum lugar recebe um tmpfs só ali.
+x-endurecido: &endurecido
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+# Evita que logs de carga encham o disco do Docker Desktop.
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: 20m
+      max-file: "3"
+
+# Variáveis comuns a todos os serviços Go (lidas por pkg/platform). O que varia
+# por serviço (SERVICE_NAME, TLS_CERT_FILE, TLS_KEY_FILE) vem em cada um.
+x-go-env: &go-env
+  LOG_LEVEL: info
+  TLS_ENABLED: "true"
+  TLS_CA_FILE: /certs/ca.crt
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+  # Raiz de trace fora do gateway (ex.: relay, auditor); o resto segue o pai.
+  OTEL_SAMPLE_RATIO: "0.1"
+
+x-go-service: &go-service
+  <<: [*go-image, *endurecido, *logging]
   restart: unless-stopped
+  tmpfs: [/tmp]
+  volumes:
+    - ./deploy/certs:/certs:ro
+  # A imagem é distroless (sem shell nem curl): quem consulta /readyz na porta
+  # de operação é o binário cmd/healthcheck.
   healthcheck:
-    test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-    interval: 3s
+    test: ["CMD", "/app/healthcheck", "http://localhost:9100/readyz"]
+    interval: 5s
     timeout: 3s
     retries: 20
+    start_period: 10s
+  depends_on: *wait-certgen
 
+# Um Postgres por serviço (database-per-service). Postgres 18: o volume vai em
+# /var/lib/postgresql (o PGDATA da imagem 18 é /var/lib/postgresql/18/docker).
+# Roda direto como o usuário postgres: sem a etapa de root do entrypoint, não
+# precisa de capability nenhuma.
+x-postgres: &postgres
+  <<: [*endurecido, *logging]
+  image: postgres:18.6-alpine
+  user: postgres
+  restart: unless-stopped
+  tmpfs: [/var/run/postgresql, /tmp]
+  command:
+    - postgres
+    - -c
+    - shared_buffers=256MB
+    - -c
+    - max_connections=200
+    - -c
+    - synchronous_commit=on
+  # `-h 127.0.0.1` força TCP. Durante a inicialização do volume a imagem sobe um
+  # servidor temporário só no socket Unix; sem o -h o healthcheck daria "ok"
+  # cedo demais, antes de o banco definitivo aceitar conexões.
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U urubu -d $${POSTGRES_DB}"]
+    interval: 3s
+    timeout: 3s
+    retries: 30
+    start_period: 5s
+
+x-postgres-env: &postgres-env
+  POSTGRES_USER: urubu
+  POSTGRES_PASSWORD: urubu
+
+# ---------------------------------------------------------------------------
+# Serviços
+# ---------------------------------------------------------------------------
 services:
-  # ---------- Borda ----------
-  gateway:
-    image: envoyproxy/envoy:v1.39.6
-    restart: unless-stopped
-    command: ["envoy", "-c", "/etc/envoy/envoy.yaml", "--log-level", "warn"]
+  # ----- Certificados mTLS ---------------------------------------------------
+  # Roda uma vez por subida e termina (idempotente: reaproveita a CA e os
+  # certificados que já existem em deploy/certs). Sem rede nenhuma. Como root,
+  # para conseguir escrever no diretório montado; de capability, só a de
+  # ignorar as permissões do diretório (quando ele foi criado pelo usuário do
+  # host com `make certs`).
+  certgen:
+    <<: [*go-image, *endurecido]
+    entrypoint: ["/app/certgen", "-out", "/certs"]
+    user: "0:0"
+    cap_add: [DAC_OVERRIDE]
+    restart: "no"
+    network_mode: none
     volumes:
-      - ./deploy/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
-    ports:
-      - "${GATEWAY_PORTA:-8080}:8080"
-    # /ready do admin responde LIVE quando os listeners estão abertos.
-    healthcheck:
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9901 && printf 'GET /ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q LIVE <&3"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
-    networks: [borda, observabilidade]
-    depends_on:
-      psp-alfa: { condition: service_healthy }
-      psp-beta: { condition: service_healthy }
+      - ./deploy/certs:/certs
 
-  # ---------- Bancos simulados (mesmo código, uma instância por banco) ----------
-  psp-alfa:
-    <<: *servico
-    build: { <<: *build, args: { SERVICO: psp, VERSAO: "${VERSAO:-dev}" } }
-    environment:
-      <<: *ambiente
-      PSP_ISPB: "10000001"
-      PSP_NOME: Banco Alfa
-      DATABASE_URL: postgres://psp:${PG_PASSWORD:?defina PG_PASSWORD no .env}@pg-psp-alfa:5432/psp?sslmode=disable
-      KAFKA_BROKERS: redpanda:9092
-    networks: [borda, nucleo, db-psp-alfa, observabilidade]
-    depends_on:
-      pg-psp-alfa: { condition: service_healthy }
-      redpanda-init: { condition: service_completed_successfully }
-
-  psp-beta:
-    <<: *servico
-    build: { <<: *build, args: { SERVICO: psp, VERSAO: "${VERSAO:-dev}" } }
-    environment:
-      <<: *ambiente
-      PSP_ISPB: "20000002"
-      PSP_NOME: Banco Beta
-      DATABASE_URL: postgres://psp:${PG_PASSWORD:?defina PG_PASSWORD no .env}@pg-psp-beta:5432/psp?sslmode=disable
-      KAFKA_BROKERS: redpanda:9092
-    networks: [borda, nucleo, db-psp-beta, observabilidade]
-    depends_on:
-      pg-psp-beta: { condition: service_healthy }
-      redpanda-init: { condition: service_completed_successfully }
-
-  # ---------- Núcleo ----------
-  spi:
-    <<: *servico
-    build: { <<: *build, args: { SERVICO: spi, VERSAO: "${VERSAO:-dev}" } }
-    environment:
-      <<: *ambiente
-      DATABASE_URL: postgres://spi:${PG_PASSWORD:?defina PG_PASSWORD no .env}@pg-spi:5432/spi?sslmode=disable
-      KAFKA_BROKERS: redpanda:9092
-    networks: [nucleo, db-spi, observabilidade]
-    depends_on:
-      pg-spi: { condition: service_healthy }
-      redpanda-init: { condition: service_completed_successfully }
-
-  dict:
-    <<: *servico
-    build: { <<: *build, args: { SERVICO: dict, VERSAO: "${VERSAO:-dev}" } }
-    environment:
-      <<: *ambiente
-      DATABASE_URL: postgres://dict:${PG_PASSWORD:?defina PG_PASSWORD no .env}@pg-dict:5432/dict?sslmode=disable
-      REDIS_URL: redis://:${REDIS_PASSWORD:?defina REDIS_PASSWORD no .env}@redis:6379/0
-    networks: [nucleo, db-dict, observabilidade]
-    depends_on:
-      pg-dict: { condition: service_healthy }
-      redis: { condition: service_healthy }
-
-  antifraude:
-    <<: *servico
-    build: { <<: *build, args: { SERVICO: antifraude, VERSAO: "${VERSAO:-dev}" } }
-    networks: [nucleo, observabilidade]
-
-  auditor:
-    <<: *servico
-    build: { <<: *build, args: { SERVICO: auditor, VERSAO: "${VERSAO:-dev}" } }
-    environment:
-      <<: *ambiente
-      AUDITOR_ALVOS: http://psp-alfa:8080,http://psp-beta:8080,http://spi:8080
-    networks: [nucleo, observabilidade]
-
-  # ---------- Dados ----------
-  pg-psp-alfa:
+  # ----- Bancos de dados (redes internas, sem porta de host) -----------------
+  pg-psp-a:
     <<: *postgres
-    environment: { POSTGRES_USER: psp, POSTGRES_DB: psp, POSTGRES_PASSWORD: "${PG_PASSWORD:?defina PG_PASSWORD no .env}", PSP_ISPB: "10000001" }
+    networks: [db-psp-a]
+    environment:
+      <<: *postgres-env
+      POSTGRES_DB: psp-a
     volumes:
-      - pg-psp-alfa:/var/lib/postgresql
-      - ./deploy/postgres/psp:/docker-entrypoint-initdb.d:ro
-    networks: [db-psp-alfa]
+      - pg-psp-a-data:/var/lib/postgresql
 
-  pg-psp-beta:
+  pg-psp-b:
     <<: *postgres
-    environment: { POSTGRES_USER: psp, POSTGRES_DB: psp, POSTGRES_PASSWORD: "${PG_PASSWORD:?defina PG_PASSWORD no .env}", PSP_ISPB: "20000002" }
+    networks: [db-psp-b]
+    environment:
+      <<: *postgres-env
+      POSTGRES_DB: psp-b
     volumes:
-      - pg-psp-beta:/var/lib/postgresql
-      - ./deploy/postgres/psp:/docker-entrypoint-initdb.d:ro
-    networks: [db-psp-beta]
+      - pg-psp-b-data:/var/lib/postgresql
+
+  pg-psp-c:
+    <<: *postgres
+    networks: [db-psp-c]
+    environment:
+      <<: *postgres-env
+      POSTGRES_DB: psp-c
+    volumes:
+      - pg-psp-c-data:/var/lib/postgresql
 
   pg-spi:
     <<: *postgres
-    environment: { POSTGRES_USER: spi, POSTGRES_DB: spi, POSTGRES_PASSWORD: "${PG_PASSWORD:?defina PG_PASSWORD no .env}" }
-    volumes:
-      - pg-spi:/var/lib/postgresql
-      - ./deploy/postgres/spi:/docker-entrypoint-initdb.d:ro
     networks: [db-spi]
+    environment:
+      <<: *postgres-env
+      POSTGRES_DB: spi
+    volumes:
+      - pg-spi-data:/var/lib/postgresql
 
   pg-dict:
     <<: *postgres
-    environment: { POSTGRES_USER: dict, POSTGRES_DB: dict, POSTGRES_PASSWORD: "${PG_PASSWORD:?defina PG_PASSWORD no .env}" }
-    volumes:
-      - pg-dict:/var/lib/postgresql
-      - ./deploy/postgres/dict:/docker-entrypoint-initdb.d:ro
     networks: [db-dict]
-
-  redis:
-    image: redis:8.8-alpine
-    restart: unless-stopped
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?defina REDIS_PASSWORD no .env}", "--appendonly", "no"]
     environment:
-      REDISCLI_AUTH: "${REDIS_PASSWORD:?defina REDIS_PASSWORD no .env}"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
-    networks: [db-dict]
+      <<: *postgres-env
+      POSTGRES_DB: dict
+    volumes:
+      - pg-dict-data:/var/lib/postgresql
 
-  # ---------- Mensageria ----------
+  # ----- Mensageria e cache --------------------------------------------------
+  # Kafka compatível (Redpanda) com um único nó. Dois listeners: `internal`
+  # (redpanda:9092) para os contêineres e `external` (localhost:REDPANDA_PORTA)
+  # para os testes que rodam no host. A porta anunciada precisa ser a de host.
   redpanda:
-    image: redpandadata/redpanda:v26.2.6
+    <<: [*endurecido, *logging]
+    image: docker.redpanda.com/redpandadata/redpanda:v26.2.4
     restart: unless-stopped
+    networks: [nucleo, observabilidade]
     command:
       - redpanda
       - start
       - --mode=dev-container
       - --smp=1
       - --memory=1G
+      - --reserve-memory=0M
+      - --overprovisioned
+      - --node-id=0
       - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
-      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:19092
-    ports:
-      - "127.0.0.1:19092:19092"
+      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:${REDPANDA_PORTA:-19092}
+      - --rpc-addr=0.0.0.0:33145
+      - --advertise-rpc-addr=redpanda:33145
+    # O rpk grava a configuração gerada em /etc/redpanda na subida; o tmpfs
+    # precisa ser do usuário redpanda (101), que é quem a imagem usa.
+    tmpfs: ["/etc/redpanda:uid=101,gid=101", /tmp]
     volumes:
-      - redpanda:/var/lib/redpanda/data
+      - redpanda-data:/var/lib/redpanda/data
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${REDPANDA_PORTA:-19092}:19092"
     healthcheck:
-      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true'"]
-      interval: 3s
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true' || exit 1"]
+      interval: 5s
       timeout: 5s
       retries: 30
-    networks: [nucleo]
+      start_period: 10s
 
-  # Cria os tópicos e termina. Os serviços só sobem depois dele.
-  redpanda-init:
-    image: redpandadata/redpanda:v26.2.6
-    entrypoint: ["/bin/bash", "/criar-topicos.sh"]
-    environment:
-      RPK_BROKERS: redpanda:9092
-    volumes:
-      - ./deploy/redpanda/criar-topicos.sh:/criar-topicos.sh:ro
-    networks: [nucleo]
-    depends_on:
-      redpanda: { condition: service_healthy }
-
-  # ---------- Observabilidade (perfil opcional) ----------
-  prometheus:
-    image: prom/prometheus:v3.15.1
-    profiles: [observabilidade]
+  # Cache e limite de taxa do DICT. Efêmero de propósito: sem persistência.
+  # Fica na rede do banco do DICT: só o DICT o alcança.
+  redis:
+    <<: [*endurecido, *logging]
+    image: redis:8.8.3-alpine
+    user: redis
     restart: unless-stopped
-    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=2d"]
-    volumes:
-      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    networks: [db-dict]
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    tmpfs: [/data, /tmp]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # ----- Serviços de domínio -------------------------------------------------
+  # Os três PSPs diferem só em nome, ISPB, banco e portas de host. Ficam na
+  # borda (o gateway chama a API e o /readyz) e no núcleo (Kafka, DICT,
+  # antifraude, auditor).
+  psp-a:
+    <<: *go-service
+    entrypoint: ["/app/psp"]
+    networks: [borda, nucleo, db-psp-a, observabilidade]
+    environment:
+      <<: *go-env
+      SERVICE_NAME: psp-a
+      TLS_CERT_FILE: /certs/psp-a.crt
+      TLS_KEY_FILE: /certs/psp-a.key
+      PSP_ISPB: "00000001"
+      DATABASE_URL: postgres://urubu:urubu@pg-psp-a:5432/psp-a?sslmode=disable
+      KAFKA_BROKERS: redpanda:9092
+      DB_MAX_CONNS: "40"
+      DICT_URL: https://dict:8443
+      ANTIFRAUDE_URL: https://toxiproxy:28443
+      ANTIFRAUDE_TLS_SERVER_NAME: antifraude
+      SEED_ACCOUNTS: "50"
+      SEED_BALANCE_CENTS: "1000000"
+      FRAUD_FALLBACK_LIMIT_CENTS: "100000"
     ports:
-      - "127.0.0.1:9090:9090"
+      - "${BIND_ADDR:-127.0.0.1}:${PSP_A_API_PORTA:-18441}:8443"
+      - "${BIND_ADDR:-127.0.0.1}:${PSP_A_OPS_PORTA:-9101}:9100"
+    depends_on:
+      <<: *wait-certgen
+      pg-psp-a:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      dict:
+        condition: service_started
+      toxiproxy:
+        condition: service_started
+
+  psp-b:
+    <<: *go-service
+    entrypoint: ["/app/psp"]
+    networks: [borda, nucleo, db-psp-b, observabilidade]
+    environment:
+      <<: *go-env
+      SERVICE_NAME: psp-b
+      TLS_CERT_FILE: /certs/psp-b.crt
+      TLS_KEY_FILE: /certs/psp-b.key
+      PSP_ISPB: "00000002"
+      DATABASE_URL: postgres://urubu:urubu@pg-psp-b:5432/psp-b?sslmode=disable
+      KAFKA_BROKERS: redpanda:9092
+      DB_MAX_CONNS: "40"
+      DICT_URL: https://dict:8443
+      ANTIFRAUDE_URL: https://toxiproxy:28443
+      ANTIFRAUDE_TLS_SERVER_NAME: antifraude
+      SEED_ACCOUNTS: "50"
+      SEED_BALANCE_CENTS: "1000000"
+      FRAUD_FALLBACK_LIMIT_CENTS: "100000"
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${PSP_B_API_PORTA:-18442}:8443"
+      - "${BIND_ADDR:-127.0.0.1}:${PSP_B_OPS_PORTA:-9102}:9100"
+    depends_on:
+      <<: *wait-certgen
+      pg-psp-b:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      dict:
+        condition: service_started
+      toxiproxy:
+        condition: service_started
+
+  psp-c:
+    <<: *go-service
+    entrypoint: ["/app/psp"]
+    networks: [borda, nucleo, db-psp-c, observabilidade]
+    environment:
+      <<: *go-env
+      SERVICE_NAME: psp-c
+      TLS_CERT_FILE: /certs/psp-c.crt
+      TLS_KEY_FILE: /certs/psp-c.key
+      PSP_ISPB: "00000003"
+      DATABASE_URL: postgres://urubu:urubu@pg-psp-c:5432/psp-c?sslmode=disable
+      KAFKA_BROKERS: redpanda:9092
+      DB_MAX_CONNS: "40"
+      DICT_URL: https://dict:8443
+      ANTIFRAUDE_URL: https://toxiproxy:28443
+      ANTIFRAUDE_TLS_SERVER_NAME: antifraude
+      SEED_ACCOUNTS: "50"
+      SEED_BALANCE_CENTS: "1000000"
+      FRAUD_FALLBACK_LIMIT_CENTS: "100000"
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${PSP_C_API_PORTA:-18443}:8443"
+      - "${BIND_ADDR:-127.0.0.1}:${PSP_C_OPS_PORTA:-9103}:9100"
+    depends_on:
+      <<: *wait-certgen
+      pg-psp-c:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      dict:
+        condition: service_started
+      toxiproxy:
+        condition: service_started
+
+  spi:
+    <<: *go-service
+    entrypoint: ["/app/spi"]
+    networks: [nucleo, db-spi, observabilidade]
+    environment:
+      <<: *go-env
+      SERVICE_NAME: spi
+      TLS_CERT_FILE: /certs/spi.crt
+      TLS_KEY_FILE: /certs/spi.key
+      DATABASE_URL: postgres://urubu:urubu@pg-spi:5432/spi?sslmode=disable
+      KAFKA_BROKERS: redpanda:9092
+      DB_MAX_CONNS: "40"
+      SPI_INITIAL_RESERVES: "00000001:50000000,00000002:50000000,00000003:50000000"
+      SPI_ACCEPT_TIMEOUT: 10s
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${SPI_API_PORTA:-18444}:8443"
+      - "${BIND_ADDR:-127.0.0.1}:${SPI_OPS_PORTA:-9104}:9100"
+    depends_on:
+      <<: *wait-certgen
+      pg-spi:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+
+  dict:
+    <<: *go-service
+    entrypoint: ["/app/dict"]
+    networks: [nucleo, db-dict, observabilidade]
+    environment:
+      <<: *go-env
+      SERVICE_NAME: dict
+      TLS_CERT_FILE: /certs/dict.crt
+      TLS_KEY_FILE: /certs/dict.key
+      DATABASE_URL: postgres://urubu:urubu@pg-dict:5432/dict?sslmode=disable
+      REDIS_ADDR: redis:6379
+      # Cache e anti-varredura (seção 6.3 do contrato).
+      DICT_CACHE_TTL: 5m
+      DICT_PAYER_BURST: "100"
+      DICT_PAYER_RATE: "10"
+      DICT_PSP_BURST: "5000"
+      DICT_PSP_RATE: "2000"
+      DICT_MISS_PENALTY: "20"
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${DICT_API_PORTA:-18445}:8443"
+      - "${BIND_ADDR:-127.0.0.1}:${DICT_OPS_PORTA:-9105}:9100"
+    depends_on:
+      <<: *wait-certgen
+      pg-dict:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  antifraude:
+    <<: *go-service
+    entrypoint: ["/app/antifraude"]
+    networks: [nucleo, observabilidade]
+    environment:
+      <<: *go-env
+      SERVICE_NAME: antifraude
+      TLS_CERT_FILE: /certs/antifraude.crt
+      TLS_KEY_FILE: /certs/antifraude.key
+      # Variáveis de canary/caos: os testes de caos as alteram por aqui.
+      MODEL_VERSION: v1
+      FRAUD_REJECT_SCORE: "80"
+      ANTIFRAUDE_LATENCY_MS: "0"
+      ANTIFRAUDE_ERROR_RATE: "0"
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${ANTIFRAUDE_API_PORTA:-18446}:8443"
+      - "${BIND_ADDR:-127.0.0.1}:${ANTIFRAUDE_OPS_PORTA:-9106}:9100"
+
+  auditor:
+    <<: *go-service
+    entrypoint: ["/app/auditor"]
+    networks: [nucleo, observabilidade]
+    environment:
+      <<: *go-env
+      SERVICE_NAME: auditor
+      TLS_CERT_FILE: /certs/auditor.crt
+      TLS_KEY_FILE: /certs/auditor.key
+      AUDITOR_SPI_URL: https://spi:8443
+      AUDITOR_PSP_URLS: "00000001=https://psp-a:8443,00000002=https://psp-b:8443,00000003=https://psp-c:8443"
+      AUDITOR_INTERVAL: 15s
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${AUDITOR_API_PORTA:-18447}:8443"
+      - "${BIND_ADDR:-127.0.0.1}:${AUDITOR_OPS_PORTA:-9107}:9100"
+    # Só lê os outros serviços: sobe depois que todos estão saudáveis.
+    depends_on:
+      <<: *wait-certgen
+      spi:
+        condition: service_healthy
+      psp-a:
+        condition: service_healthy
+      psp-b:
+        condition: service_healthy
+      psp-c:
+        condition: service_healthy
+
+  # ----- Borda: gateway, autorização e identidade ----------------------------
+  # Envoy valida o JWT (JWKS do Keycloak) e consulta o OPA (ext_authz gRPC).
+  # O admin só escuta no loopback do contêiner; o Prometheus lê as métricas
+  # pelo listener 9902 (só GET /stats/prometheus). Roda direto como o usuário
+  # envoy (101), sem a etapa de root do entrypoint da imagem.
+  gateway:
+    <<: [*endurecido, *logging]
+    image: envoyproxy/envoy:v1.39.3
+    user: "101:101"
+    restart: unless-stopped
+    networks: [borda, observabilidade]
+    tmpfs: [/tmp]
+    volumes:
+      - ./deploy/gateway/envoy.yaml:/etc/envoy/envoy.yaml:ro
+      - ./deploy/certs:/certs:ro
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${GATEWAY_PORTA:-8080}:8080"
+    depends_on:
+      <<: *wait-certgen
+      opa:
+        condition: service_started
+      keycloak:
+        condition: service_healthy
+      psp-a:
+        condition: service_healthy
+      psp-b:
+        condition: service_healthy
+      psp-c:
+        condition: service_healthy
+    # A imagem do Envoy não tem curl nem wget, mas tem bash: consulta o /healthz
+    # público do próprio listener (sem JWT, sem OPA) pelo /dev/tcp.
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/8080
+          printf 'GET /healthz HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3
+          read -r status <&3
+          [[ $$status == *" 200 "* ]]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  # Política de autorização (Rego). A imagem não tem shell nem curl, então não
+  # há healthcheck: quem depende dele usa `service_started`.
+  opa:
+    <<: [*endurecido, *logging]
+    image: openpolicyagent/opa:1.21.1-envoy-static
+    restart: unless-stopped
+    networks: [borda]
+    command:
+      - run
+      - --server
+      - --addr=0.0.0.0:8181
+      - --config-file=/config/config.yaml
+      - /policy
+    volumes:
+      - ./deploy/opa/config.yaml:/config/config.yaml:ro
+      - ./deploy/opa/policy:/policy:ro
+
+  # Sem read_only: o `start-dev` do Keycloak reconstrói a aplicação Quarkus em
+  # /opt/keycloak/lib e grava o banco H2 de desenvolvimento em
+  # /opt/keycloak/data na subida. Endurecer exigiria uma imagem otimizada
+  # (`kc.sh build`) e um banco externo, fora do escopo do laboratório.
+  keycloak:
+    <<: *logging
+    image: quay.io/keycloak/keycloak:26.8.0
+    restart: unless-stopped
+    networks: [borda]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # Emissor (iss) dos tokens, como o cliente os vê pelo host. Fixo mesmo
+      # que KEYCLOAK_PORTA mude: o Envoy valida exatamente este issuer. O
+      # Envoy busca o JWKS por keycloak:8080 graças ao backchannel dinâmico.
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./deploy/keycloak:/opt/keycloak/data/import:ro
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${KEYCLOAK_PORTA:-8180}:8080"
+    # A imagem não tem curl; usa o bash e a porta de gestão (9000).
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/9000
+          printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3
+          read -r status <&3
+          [[ $$status == *" 200 "* ]]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+  # ----- Observabilidade e caos ----------------------------------------------
+  jaeger:
+    <<: [*endurecido, *logging]
+    image: jaegertracing/jaeger:2.22.0
+    restart: unless-stopped
     networks: [observabilidade]
+    tmpfs: [/tmp]
+    # OTLP (4317 gRPC, 4318 HTTP) só na rede de observabilidade; a UI no host.
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${JAEGER_PORTA:-16686}:16686"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:16686/"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  prometheus:
+    <<: [*endurecido, *logging]
+    image: prom/prometheus:v3.15.0
+    restart: unless-stopped
+    networks: [observabilidade]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=2d
+      - --web.enable-lifecycle
+    volumes:
+      - ./deploy/observability/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${PROMETHEUS_PORTA:-9090}:9090"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
 
   grafana:
-    image: grafana/grafana:13.0.12
-    profiles: [observabilidade]
+    <<: [*endurecido, *logging]
+    image: grafana/grafana:13.0.10
     restart: unless-stopped
-    environment:
-      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?defina GRAFANA_ADMIN_PASSWORD no .env}"
-      GF_USERS_ALLOW_SIGN_UP: "false"
-    volumes:
-      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
-    ports:
-      - "127.0.0.1:3000:3000"
     networks: [observabilidade]
-    depends_on: [prometheus]
+    environment:
+      # Laboratório: sem tela de login, todo visitante é Admin.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    # Banco SQLite, plugins e logs do Grafana: efêmeros (os painéis vêm do
+    # provisionamento a cada subida).
+    tmpfs: [/var/lib/grafana, /var/log/grafana, /tmp]
+    volumes:
+      - ./deploy/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${GRAFANA_PORTA:-3000}:3000"
+    depends_on:
+      prometheus:
+        condition: service_healthy
+      jaeger:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
 
-  # ---------- Ferramentas (perfil opcional) ----------
-  # Cliente HTTP dentro das redes internas, usado pelo teste de fumaça.
-  curl:
-    image: curlimages/curl:8.17.0
-    profiles: [ferramentas]
-    networks: [borda, nucleo]
+  # Proxy de falhas na frente do antifraude (e do DICT): os testes de caos
+  # injetam latência e cortes pela API em :8474. Os proxies nascem do arquivo
+  # de configuração.
+  toxiproxy:
+    <<: [*endurecido, *logging]
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    restart: unless-stopped
+    networks: [nucleo]
+    command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    volumes:
+      - ./deploy/toxiproxy:/config:ro
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${TOXIPROXY_PORTA:-8474}:8474"
+    healthcheck:
+      test: ["CMD", "/toxiproxy-cli", "list"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # ----- Carga (opt-in) ------------------------------------------------------
+  # Não sobe com `make up`. Uso: make load. Entra pela borda, como um cliente,
+  # e lê o Prometheus para o resumo.
+  k6:
+    <<: [*endurecido, *logging]
+    image: grafana/k6:2.3.0
+    profiles: ["load"]
+    networks: [borda, observabilidade]
+    tmpfs: [/tmp]
+    environment:
+      GATEWAY_URL: http://gateway:8080
+      KEYCLOAK_URL: http://keycloak:8080
+      PROMETHEUS_URL: http://prometheus:9090
+    volumes:
+      - ./tests/load:/scripts:ro
+      # Os scripts gravam o resumo em /scripts/results (handleSummary); só essa
+      # pasta é gravável.
+      - ./tests/load/results:/scripts/results
+    depends_on:
+      gateway:
+        condition: service_healthy
 
 networks:
   borda:
   nucleo:
   observabilidade:
-  db-psp-alfa:
+  db-psp-a:
     internal: true
-  db-psp-beta:
+  db-psp-b:
+    internal: true
+  db-psp-c:
     internal: true
   db-spi:
     internal: true
@@ -247,8 +661,10 @@ networks:
     internal: true
 
 volumes:
-  pg-psp-alfa:
-  pg-psp-beta:
-  pg-spi:
-  pg-dict:
-  redpanda:
+  pg-psp-a-data:
+  pg-psp-b-data:
+  pg-psp-c-data:
+  pg-spi-data:
+  pg-dict-data:
+  redpanda-data:
+  prometheus-data:
