@@ -15,6 +15,7 @@ A decisão de um ADR aceito não é reescrita. Se a decisão mudar, um ADR novo 
 | [0007](0007-resiliencia-circuit-breaker-hedging-proprios.md) | Circuit breaker e *request hedging* próprios, com *fallback* por limite de valor | Aceito | 2026-10-08 | Herlan Alef de Lima Nascimento |
 | [0008](0008-dict-cache-aside-e-token-bucket.md) | DICT com *cache-aside* no Redis e *token bucket* anti-varredura | Aceito | 2026-10-08 | Herlan Alef de Lima Nascimento |
 | [0009](0009-transactional-outbox-e-inbox.md) | Transactional Outbox e Inbox: entrega pelo menos uma vez com efeito exatamente uma vez | Aceito | 2026-10-08, revisado em 2026-10-09 | Giancarlo Silveira Cavalcante |
+| [0010](0010-particionamento-das-reservas-do-spi.md) | Reservas do SPI divididas em 16 partes por participante | Aceito | 2026-10-09 | Deivison Costa |
 
 ## Modelo
 
