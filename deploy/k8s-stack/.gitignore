@@ -1,0 +1,2 @@
+# Certificados mTLS gerados pelo setup.sh (cmd/certgen). Contêm chaves privadas.
+.certs/

@@ -1,0 +1,99 @@
+# Auditor: confere as invariantes do sistema lendo SPI e PSPs. Mantenha 1 réplica.
+apiVersion: v1
+kind: Service
+metadata:
+  name: auditor
+  labels: { app: auditor, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  selector: { app: auditor }
+  ports:
+    - { name: api, port: 8443, targetPort: api }
+    - { name: ops, port: 9100, targetPort: ops }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auditor
+  labels: { app: auditor, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  # Réplicas configuráveis: o autoscaling (HPA/KEDA) assume daqui em diante.
+  replicas: 1
+  selector:
+    matchLabels: { app: auditor }
+  template:
+    metadata:
+      labels: { app: auditor, app.kubernetes.io/part-of: urubu-do-pix }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9100"
+        prometheus.io/path: /metrics
+        prometheus.io/job: urubu
+    spec:
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      # Espalha as réplicas entre os nós sem impedir o agendamento.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app: auditor }
+      containers:
+        - name: auditor
+          # Imagem única do projeto, carregada no kind (kind load docker-image).
+          image: urubu-do-pix:dev
+          imagePullPolicy: IfNotPresent
+          command: ["/app/auditor"]
+          env:
+            - { name: SERVICE_NAME, value: auditor }
+            - { name: LOG_LEVEL, value: info }
+            - { name: TLS_ENABLED, value: "true" }
+            - { name: TLS_CA_FILE, value: /certs/ca.crt }
+            - { name: TLS_CERT_FILE, value: /certs/tls.crt }
+            - { name: TLS_KEY_FILE, value: /certs/tls.key }
+            - { name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://jaeger:4318" }
+            # Raiz de trace fora do gateway (ex.: relay, auditor); o resto segue o pai.
+            - { name: OTEL_SAMPLE_RATIO, value: "0.1" }
+            # O Go respeita o limite do cgroup; o GOMEMLIMIT faz o GC apertar antes do OOM.
+            - { name: GOMEMLIMIT, value: 100MiB }
+            - { name: AUDITOR_SPI_URL, value: "https://spi:8443" }
+            - { name: AUDITOR_PSP_URLS, value: "00000001=https://psp-a:8443,00000002=https://psp-b:8443,00000003=https://psp-c:8443" }
+            - { name: AUDITOR_INTERVAL, value: 15s }
+          ports:
+            - { name: api, containerPort: 8443 }
+            - { name: ops, containerPort: 9100 }
+          startupProbe:
+            httpGet: { path: /healthz, port: ops }
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /readyz, port: ops }
+            periodSeconds: 3
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /healthz, port: ops }
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { cpu: "1", memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: tls, mountPath: /certs, readOnly: true }
+      volumes:
+        - name: tls
+          secret:
+            # Criado pelo setup.sh a partir de cmd/certgen.
+            secretName: tls-auditor
+            defaultMode: 0444

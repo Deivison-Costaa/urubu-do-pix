@@ -1,0 +1,75 @@
+# OPA 1.21.1 (imagem envoy-static) com o plugin de ext_authz gRPC em :9191.
+# Política (Rego) e configuração vêm de deploy/opa por configMapGenerator.
+# A imagem não tem shell nem curl: a sonda usa o /health HTTP do próprio OPA.
+apiVersion: v1
+kind: Service
+metadata:
+  name: opa
+  labels: { app: opa, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  # Headless: o Envoy (STRICT_DNS) enxerga cada pod do OPA, então as réplicas do HPA recebem tráfego.
+  clusterIP: None
+  selector: { app: opa }
+  ports:
+    - { name: grpc, port: 9191, targetPort: grpc }
+    - { name: http, port: 8181, targetPort: http }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opa
+  labels: { app: opa, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: opa }
+  template:
+    metadata:
+      labels: { app: opa, app.kubernetes.io/part-of: urubu-do-pix }
+      annotations:
+        # Métricas do OPA (requisições gRPC do ext_authz) por pod: prova de que as réplicas recebem tráfego.
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8181"
+        prometheus.io/path: /metrics
+        prometheus.io/job: opa
+    spec:
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: opa
+          image: openpolicyagent/opa:1.21.1-envoy-static
+          args:
+            - run
+            - --server
+            - --addr=0.0.0.0:8181
+            - --config-file=/config/config.yaml
+            # Arquivo explícito (não o diretório): o volume de ConfigMap tem links
+            # simbólicos (..data, ..2026...) e o OPA carregaria a política 3 vezes.
+            - /policy/authz.rego
+          ports:
+            - { name: http, containerPort: 8181 }
+            - { name: grpc, containerPort: 9191 }
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 3
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+          lifecycle:
+            # Sai dos Endpoints/DNS antes de o processo receber SIGTERM (redução de réplicas sem recusar conexões).
+            preStop:
+              sleep: { seconds: 8 }
+          resources:
+            requests: { cpu: 100m, memory: 64Mi }
+            limits: { cpu: "1", memory: 192Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: config, mountPath: /config, readOnly: true }
+            - { name: policy, mountPath: /policy, readOnly: true }
+      volumes:
+        - name: config
+          configMap: { name: opa-config }
+        - name: policy
+          configMap: { name: opa-policy }

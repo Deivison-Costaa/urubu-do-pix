@@ -1,0 +1,513 @@
+# ADAPTADO de deploy/gateway/envoy.yaml para o cluster kind urubu-k8s: o issuer do JWT é
+# http://localhost:28180/realms/urubu e os clusters psp_* re-resolvem o DNS a cada 2s
+# (Services headless). O resto é idêntico ao do Compose; sincronize ao mudar o original.
+#
+# Gateway do Urubu do Pix (Envoy v1.39): a borda Zero Trust.
+#
+#   cliente --HTTP--> :8080 [limpa x-user*] -> [jwt_authn/Keycloak] -> [ext_authz/OPA]
+#                           -> [local rate limit] -> router --mTLS--> psp-a|b|c:8443
+#
+# Documentação de uso, portas e montagens no Compose: deploy/gateway/README.md.
+# Os certificados /certs/{ca.crt,gateway.crt,gateway.key} são gerados pelo
+# cmd/certgen e montados somente leitura pelo Compose.
+
+admin:
+  address:
+    socket_address: { address: 0.0.0.0, port_value: 9901 }
+
+# Camada "admin" habilita ajustes em runtime sem reiniciar (POST /runtime_modify?chave=valor),
+# por exemplo desligar o rate limit ou reduzir a amostragem de tracing durante um teste.
+layered_runtime:
+  layers:
+    - name: static
+      static_layer: {}
+    - name: admin
+      admin_layer: {}
+
+static_resources:
+  listeners:
+    - name: gateway_http
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 8080 }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: gateway
+                codec_type: AUTO
+                server_name: urubu-gateway
+                use_remote_address: true
+                generate_request_id: true
+                # Normaliza o caminho (RFC 3986, ".." e "%2e%2e") ANTES dos
+                # filtros e do roteamento, para ninguém contornar o OPA ou o
+                # bloqueio de /internal/ com um caminho "disfarçado".
+                normalize_path: true
+                merge_slashes: true
+                path_with_escaped_slashes_action: REJECT_REQUEST
+                # O :scheme enviado ao PSP deve ser "https" (o upstream é TLS). Sem isto o
+                # Envoy repassa "http" (o do cliente) e o servidor HTTP/2 do Go deixa
+                # r.TLS nulo, quebrando a identificação do chamador pelo certificado.
+                scheme_header_transformation:
+                  match_upstream: true
+                # Recicla as conexões dos clientes a cada 20 s: o kube-proxy balanceia por
+                # conexão, e sem isto as réplicas novas do gateway (HPA) ficariam sem tráfego.
+                common_http_protocol_options:
+                  max_connection_duration: 20s
+                request_headers_timeout: 10s
+                stream_idle_timeout: 30s
+
+                # Access log JSON no stdout. O healthcheck do Compose (/healthz)
+                # fica de fora para não poluir.
+                access_log:
+                  - name: envoy.access_loggers.stdout
+                    # Amostra 10% das requisições (e nunca o /healthz): a 3.000 req/s, um log JSON por
+                    # requisição consome CPU do host e gera ~1 GB/h. Ajustável sem reiniciar:
+                    # POST :9901/runtime_modify?gateway.access_log.sampled=100
+                    filter:
+                      and_filter:
+                        filters:
+                          - header_filter:
+                              header:
+                                name: ":path"
+                                string_match: { exact: /healthz }
+                                invert_match: true
+                          - runtime_filter:
+                              runtime_key: gateway.access_log.sampled
+                              percent_sampled: { numerator: 10, denominator: HUNDRED }
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
+                      log_format:
+                        json_format:
+                          time: "%START_TIME%"
+                          request_id: "%REQ(X-REQUEST-ID)%"
+                          trace_id: "%TRACE_ID%"
+                          method: "%REQ(:METHOD)%"
+                          path: "%REQ(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+                          protocol: "%PROTOCOL%"
+                          status: "%RESPONSE_CODE%"
+                          code_details: "%RESPONSE_CODE_DETAILS%"
+                          flags: "%RESPONSE_FLAGS%"
+                          duration_ms: "%DURATION%"
+                          upstream_ms: "%RESPONSE_DURATION%"
+                          upstream_cluster: "%UPSTREAM_CLUSTER%"
+                          upstream_host: "%UPSTREAM_HOST%"
+                          upstream_attempts: "%UPSTREAM_REQUEST_ATTEMPT_COUNT%"
+                          user: "%REQ(X-USER)%"
+                          user_ispb: "%REQ(X-USER-ISPB)%"
+                          bytes_in: "%BYTES_RECEIVED%"
+                          bytes_out: "%BYTES_SENT%"
+                          rate_limited: "%RESP(X-LOCAL-RATE-LIMIT)%"
+                          client: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+
+                # Tracing OpenTelemetry (OTLP gRPC) para o Jaeger. Amostragem de 10%:
+                # a 300 pagamentos/s, 100% custava CPU e GBs de RAM no Jaeger (memória).
+                # O Envoy decide e propaga a decisão (traceparent); os serviços Go seguem
+                # o pai (ParentBased). Para depurar: POST /runtime_modify?tracing.random_sampling=10000
+                # no admin (unidades de 0,01%: 10000 = 100%, 100 = 1%).
+                tracing:
+                  random_sampling: { value: 1 }   # 1% (Jaeger em memória não aguenta mais sob carga)
+                  provider:
+                    name: envoy.tracers.opentelemetry
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.config.trace.v3.OpenTelemetryConfig
+                      grpc_service:
+                        envoy_grpc: { cluster_name: jaeger_otlp }
+                        timeout: 1s
+                      service_name: gateway
+                  custom_tags:
+                    - tag: user
+                      request_header: { name: x-user }
+                    - tag: user.ispb
+                      request_header: { name: x-user-ispb }
+
+                # Respostas geradas pelo próprio Envoy seguem o contracts.ErrorBody.
+                # (A negação do OPA, 403, já traz o corpo no mesmo formato e não é reescrita.)
+                local_reply_config:
+                  mappers:
+                    - filter:
+                        status_code_filter:
+                          comparison: { op: EQ, value: { default_value: 401, runtime_key: gateway.local_reply.401 } }
+                      body_format_override:
+                        json_format:
+                          error: { code: UNAUTHORIZED, message: "authentication required" }
+                    - filter:
+                        status_code_filter:
+                          comparison: { op: EQ, value: { default_value: 404, runtime_key: gateway.local_reply.404 } }
+                      body_format_override:
+                        json_format:
+                          error: { code: NOT_FOUND, message: "no such route" }
+                    - filter:
+                        status_code_filter:
+                          comparison: { op: EQ, value: { default_value: 429, runtime_key: gateway.local_reply.429 } }
+                      body_format_override:
+                        json_format:
+                          error: { code: RATE_LIMITED, message: "too many requests" }
+                    - filter:
+                        or_filter:
+                          filters:
+                            - status_code_filter:
+                                comparison: { op: EQ, value: { default_value: 502, runtime_key: gateway.local_reply.502 } }
+                            - status_code_filter:
+                                comparison: { op: EQ, value: { default_value: 503, runtime_key: gateway.local_reply.503 } }
+                            - status_code_filter:
+                                comparison: { op: EQ, value: { default_value: 504, runtime_key: gateway.local_reply.504 } }
+                      body_format_override:
+                        json_format:
+                          error: { code: UNAVAILABLE, message: "service unavailable" }
+
+                http_filters:
+                  # 1. Remove cabeçalhos de identidade forjados pelo cliente. Só o
+                  #    jwt_authn (abaixo) pode criá-los, a partir de um token válido.
+                  - name: envoy.filters.http.header_mutation
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.header_mutation.v3.HeaderMutation
+                      mutations:
+                        request_mutations:
+                          - remove: x-user
+                          - remove: x-user-ispb
+
+                  # 2. Valida o JWT do Keycloak (assinatura via JWKS, iss, exp) e
+                  #    copia as claims para cabeçalhos que os PSPs consomem.
+                  - name: envoy.filters.http.jwt_authn
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.JwtAuthentication
+                      providers:
+                        keycloak:
+                          # O issuer é fixo (KC_HOSTNAME=http://localhost:28180) mesmo
+                          # que o JWKS seja buscado em http://keycloak:8080.
+                          issuer: http://localhost:28180/realms/urubu
+                          forward: true
+                          remote_jwks:
+                            http_uri:
+                              uri: http://keycloak:8080/realms/urubu/protocol/openid-connect/certs
+                              cluster: keycloak
+                              timeout: 3s
+                            cache_duration: 300s
+                            # Busca assíncrona: o listener sobe sem esperar o Keycloak e
+                            # o JWKS é rebuscado até dar certo (a ordem de subida não importa).
+                            async_fetch:
+                              fast_listener: true
+                              failed_refetch_duration: 2s
+                            retry_policy:
+                              num_retries: 10
+                              retry_back_off: { base_interval: 1s, max_interval: 10s }
+                          claim_to_headers:
+                            - { header_name: x-user, claim_name: preferred_username }
+                            - { header_name: x-user-ispb, claim_name: ispb }
+                          # Evita revalidar a assinatura RS256 de tokens repetidos
+                          # (testes de carga usam poucos tokens por muito tempo).
+                          jwt_cache_config:
+                            jwt_cache_size: 5000
+                      rules:
+                        # /healthz é público; todo o resto exige JWT válido (negação por padrão).
+                        - match: { path: /healthz }
+                        - match: { prefix: / }
+                          requires: { provider_name: keycloak }
+
+                  # 3. Autorização no OPA (gRPC). Falha fechada: se o OPA cair, nega
+                  #    (503, para distinguir de uma negação de política).
+                  - name: envoy.filters.http.ext_authz
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.ext_authz.v3.ExtAuthz
+                      transport_api_version: V3
+                      grpc_service:
+                        envoy_grpc: { cluster_name: opa }
+                        timeout: 0.5s
+                      failure_mode_allow: false
+                      status_on_error: { code: ServiceUnavailable }
+
+                  # 4. Rate limit local (token bucket por instância do gateway):
+                  #    ~3000 req/s sustentados, rajada de 3000; acima disso, 429.
+                  - name: envoy.filters.http.local_ratelimit
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.local_ratelimit.v3.LocalRateLimit
+                      stat_prefix: gateway_local_rate_limit
+                      # Teste de carga de 3.000 pagamentos/s: o balde é POR RÉPLICA do
+                      # gateway; 30.000 req/s fica uma ordem de grandeza acima da meta
+                      # (era 3.000/s, que cortaria a própria carga com 429).
+                      token_bucket:
+                        max_tokens: 30000
+                        tokens_per_fill: 3000
+                        fill_interval: 0.1s
+                      status: { code: TooManyRequests }
+                      filter_enabled:
+                        runtime_key: gateway.local_rate_limit.enabled
+                        default_value: { numerator: 100, denominator: HUNDRED }
+                      filter_enforced:
+                        runtime_key: gateway.local_rate_limit.enforced
+                        default_value: { numerator: 100, denominator: HUNDRED }
+                      response_headers_to_add:
+                        - append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                          header: { key: x-local-rate-limit, value: "true" }
+                        - append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                          header: { key: retry-after, value: "1" }
+
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+
+                route_config:
+                  name: gateway_routes
+                  virtual_hosts:
+                    - name: gateway
+                      domains: ["*"]
+                      routes:
+                        # Healthcheck do próprio gateway: sem JWT, sem OPA, sem rate limit.
+                        - match: { path: /healthz }
+                          direct_response:
+                            status: 200
+                            body: { inline_string: '{"status":"ok"}' }
+                          response_headers_to_add:
+                            - header: { key: content-type, value: application/json }
+                          typed_per_filter_config:
+                            envoy.filters.http.ext_authz:
+                              "@type": type.googleapis.com/envoy.extensions.filters.http.ext_authz.v3.ExtAuthzPerRoute
+                              disabled: true
+                            envoy.filters.http.local_ratelimit:
+                              "@type": type.googleapis.com/envoy.extensions.filters.http.local_ratelimit.v3.LocalRateLimit
+                              stat_prefix: healthz_local_rate_limit
+                              token_bucket: { max_tokens: 1, tokens_per_fill: 1, fill_interval: 1s }
+                              filter_enabled:
+                                runtime_key: gateway.healthz.rate_limit_enabled
+                                default_value: { numerator: 0, denominator: HUNDRED }
+                              filter_enforced:
+                                runtime_key: gateway.healthz.rate_limit_enforced
+                                default_value: { numerator: 0, denominator: HUNDRED }
+
+                        # Rotas /internal/ dos PSPs (auditoria) nunca saem pelo gateway.
+                        # Barradas aqui, antes de JWT/OPA (que também as negariam).
+                        - match:
+                            safe_regex:
+                              regex: '^/psp-[a-z]+/(?i:internal)(/.*)?$'
+                          direct_response:
+                            status: 403
+                            body: { inline_string: '{"error":{"code":"FORBIDDEN","message":"internal routes are not exposed"}}' }
+                          response_headers_to_add:
+                            - header: { key: content-type, value: application/json }
+                          typed_per_filter_config:
+                            envoy.filters.http.jwt_authn:
+                              "@type": type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.PerRouteConfig
+                              disabled: true
+                            envoy.filters.http.ext_authz:
+                              "@type": type.googleapis.com/envoy.extensions.filters.http.ext_authz.v3.ExtAuthzPerRoute
+                              disabled: true
+
+                        # /psp-X/... -> psp-X:8443/... (o prefixo do PSP é removido).
+                        - match: { prefix: /psp-a/ }
+                          route:
+                            cluster: psp_a
+                            prefix_rewrite: /
+                            host_rewrite_literal: psp-a
+                            timeout: 5s
+                            retry_policy:
+                              retry_on: connect-failure,refused-stream
+                              num_retries: 2
+                        - match: { prefix: /psp-b/ }
+                          route:
+                            cluster: psp_b
+                            prefix_rewrite: /
+                            host_rewrite_literal: psp-b
+                            timeout: 5s
+                            retry_policy:
+                              retry_on: connect-failure,refused-stream
+                              num_retries: 2
+                        - match: { prefix: /psp-c/ }
+                          route:
+                            cluster: psp_c
+                            prefix_rewrite: /
+                            host_rewrite_literal: psp-c
+                            timeout: 5s
+                            retry_policy:
+                              retry_on: connect-failure,refused-stream
+                              num_retries: 2
+
+  clusters:
+    # ---------------------------------------------------------------- PSPs (mTLS)
+    - name: psp_a
+      type: STRICT_DNS
+      # Kubernetes: psp-X é um Service HEADLESS, então o DNS devolve o IP de cada pod
+      # pronto e o ROUND_ROBIN abre conexões para todas as réplicas (um ClusterIP
+      # esconderia as réplicas atrás de uma só conexão HTTP/2 de longa duração).
+      # A re-resolução rápida faz réplicas novas do autoscaling receberem tráfego logo.
+      dns_refresh_rate: 2s
+      respect_dns_ttl: false
+      dns_lookup_family: V4_ONLY
+      connect_timeout: 5s
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: psp_a
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address: { socket_address: { address: psp-a, port_value: 8443 } }
+      typed_extension_protocol_options: &psp_protocol_options
+        envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
+          "@type": type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
+          common_http_protocol_options:
+            idle_timeout: 30s
+          # ALPN: usa HTTP/2 se o PSP aceitar, senão HTTP/1.1.
+          auto_config:
+            http_protocol_options: {}
+            http2_protocol_options: {}
+      transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+          sni: psp-a
+          common_tls_context:
+            tls_params: { tls_minimum_protocol_version: TLSv1_2, tls_maximum_protocol_version: TLSv1_3 }
+            # Certificado cliente do gateway (CN=gateway): é como o PSP sabe quem chama.
+            tls_certificates:
+              - certificate_chain: { filename: /certs/gateway.crt }
+                private_key: { filename: /certs/gateway.key }
+            # Valida o PSP: assinado pela CA do ambiente e com SAN = nome do serviço.
+            validation_context:
+              trusted_ca: { filename: /certs/ca.crt }
+              match_typed_subject_alt_names:
+                - san_type: DNS
+                  matcher: { exact: psp-a }
+      circuit_breakers: &psp_circuit_breakers
+        thresholds:
+          - priority: DEFAULT
+            max_connections: 20000
+            max_pending_requests: 20000
+            max_requests: 20000
+            max_retries: 200
+            track_remaining: true
+      # Health check passivo: ejeta o host após falhas consecutivas. Com uma única
+      # réplica por PSP o Envoy entra em modo "panic" e segue enviando tráfego.
+      outlier_detection: &psp_outlier_detection
+        split_external_local_origin_errors: true
+        consecutive_local_origin_failure: 5
+        consecutive_5xx: 50
+        interval: 5s
+        base_ejection_time: 10s
+        max_ejection_percent: 50
+
+    - name: psp_b
+      type: STRICT_DNS
+      # Kubernetes: psp-X é um Service HEADLESS, então o DNS devolve o IP de cada pod
+      # pronto e o ROUND_ROBIN abre conexões para todas as réplicas (um ClusterIP
+      # esconderia as réplicas atrás de uma só conexão HTTP/2 de longa duração).
+      # A re-resolução rápida faz réplicas novas do autoscaling receberem tráfego logo.
+      dns_refresh_rate: 2s
+      respect_dns_ttl: false
+      dns_lookup_family: V4_ONLY
+      connect_timeout: 5s
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: psp_b
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address: { socket_address: { address: psp-b, port_value: 8443 } }
+      typed_extension_protocol_options: *psp_protocol_options
+      transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+          sni: psp-b
+          common_tls_context:
+            tls_params: { tls_minimum_protocol_version: TLSv1_2, tls_maximum_protocol_version: TLSv1_3 }
+            tls_certificates:
+              - certificate_chain: { filename: /certs/gateway.crt }
+                private_key: { filename: /certs/gateway.key }
+            validation_context:
+              trusted_ca: { filename: /certs/ca.crt }
+              match_typed_subject_alt_names:
+                - san_type: DNS
+                  matcher: { exact: psp-b }
+      circuit_breakers: *psp_circuit_breakers
+      outlier_detection: *psp_outlier_detection
+
+    - name: psp_c
+      type: STRICT_DNS
+      # Kubernetes: psp-X é um Service HEADLESS, então o DNS devolve o IP de cada pod
+      # pronto e o ROUND_ROBIN abre conexões para todas as réplicas (um ClusterIP
+      # esconderia as réplicas atrás de uma só conexão HTTP/2 de longa duração).
+      # A re-resolução rápida faz réplicas novas do autoscaling receberem tráfego logo.
+      dns_refresh_rate: 2s
+      respect_dns_ttl: false
+      dns_lookup_family: V4_ONLY
+      connect_timeout: 5s
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: psp_c
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address: { socket_address: { address: psp-c, port_value: 8443 } }
+      typed_extension_protocol_options: *psp_protocol_options
+      transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+          sni: psp-c
+          common_tls_context:
+            tls_params: { tls_minimum_protocol_version: TLSv1_2, tls_maximum_protocol_version: TLSv1_3 }
+            tls_certificates:
+              - certificate_chain: { filename: /certs/gateway.crt }
+                private_key: { filename: /certs/gateway.key }
+            validation_context:
+              trusted_ca: { filename: /certs/ca.crt }
+              match_typed_subject_alt_names:
+                - san_type: DNS
+                  matcher: { exact: psp-c }
+      circuit_breakers: *psp_circuit_breakers
+      outlier_detection: *psp_outlier_detection
+
+    # ---------------------------------------------------------------- Keycloak (JWKS)
+    - name: keycloak
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      connect_timeout: 3s
+      load_assignment:
+        cluster_name: keycloak
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address: { socket_address: { address: keycloak, port_value: 8080 } }
+
+    # ---------------------------------------------------------------- OPA (ext_authz gRPC)
+    - name: opa
+      type: STRICT_DNS
+      # Service headless: um endpoint por pod do OPA (ROUND_ROBIN por requisição).
+      dns_refresh_rate: 2s
+      respect_dns_ttl: false
+      dns_lookup_family: V4_ONLY
+      connect_timeout: 1s
+      typed_extension_protocol_options:
+        envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
+          "@type": type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
+          explicit_http_config:
+            http2_protocol_options: {}
+      circuit_breakers:
+        thresholds:
+          - priority: DEFAULT
+            max_connections: 20000
+            max_pending_requests: 20000
+            max_requests: 20000
+      load_assignment:
+        cluster_name: opa
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address: { socket_address: { address: opa, port_value: 9191 } }
+
+    # ---------------------------------------------------------------- Jaeger (OTLP gRPC)
+    - name: jaeger_otlp
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      connect_timeout: 1s
+      typed_extension_protocol_options:
+        envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
+          "@type": type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
+          explicit_http_config:
+            http2_protocol_options: {}
+      load_assignment:
+        cluster_name: jaeger_otlp
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address: { socket_address: { address: jaeger, port_value: 4317 } }

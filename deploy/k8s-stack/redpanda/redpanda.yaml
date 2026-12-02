@@ -1,0 +1,100 @@
+# Redpanda (Kafka compatível) de um único nó, imagem v26.2.4, mesmos flags do
+# Compose. Dois listeners:
+#   internal  redpanda:9092          para os pods do cluster
+#   external  localhost:29092        para os testes que rodam no host
+#                                    (NodePort 30092 -> hostPort 29092 do kind)
+# O advertised do external é "localhost:29092" de propósito: o cliente do host
+# faz o bootstrap em localhost:29092 e recebe de volta o mesmo endereço.
+apiVersion: v1
+kind: Service
+metadata:
+  name: redpanda
+  labels: { app: redpanda, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  selector: { app: redpanda }
+  ports:
+    - { name: kafka, port: 9092, targetPort: kafka }
+    - { name: rpc, port: 33145, targetPort: rpc }
+    - { name: admin, port: 9644, targetPort: admin }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redpanda-external
+  labels: { app: redpanda, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  type: NodePort
+  selector: { app: redpanda }
+  ports:
+    - { name: kafka-external, port: 19092, targetPort: kafka-external, nodePort: 30092 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redpanda
+  labels: { app: redpanda, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  serviceName: redpanda
+  replicas: 1
+  selector:
+    matchLabels: { app: redpanda }
+  template:
+    metadata:
+      labels: { app: redpanda, app.kubernetes.io/part-of: urubu-do-pix }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9644"
+        prometheus.io/path: /public_metrics
+        prometheus.io/job: redpanda
+    spec:
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        fsGroup: 101
+      containers:
+        - name: redpanda
+          image: docker.redpanda.com/redpandadata/redpanda:v26.2.4
+          args:
+            - redpanda
+            - start
+            - --mode=dev-container
+            - --smp=1
+            - --memory=1G
+            - --reserve-memory=0M
+            - --overprovisioned
+            - --node-id=0
+            - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+            - --advertise-kafka-addr=internal://redpanda.pix.svc.cluster.local:9092,external://localhost:29092
+            - --rpc-addr=0.0.0.0:33145
+            - --advertise-rpc-addr=redpanda:33145
+          ports:
+            - { name: kafka, containerPort: 9092 }
+            - { name: kafka-external, containerPort: 19092 }
+            - { name: rpc, containerPort: 33145 }
+            - { name: admin, containerPort: 9644 }
+          readinessProbe:
+            httpGet: { path: /v1/status/ready, port: admin }
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 6
+          startupProbe:
+            httpGet: { path: /v1/status/ready, port: admin }
+            periodSeconds: 3
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: { path: /v1/status/ready, port: admin }
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests: { cpu: 500m, memory: 1Gi }
+            limits: { cpu: "2", memory: 1280Mi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/redpanda/data }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: { storage: 5Gi }

@@ -1,0 +1,81 @@
+# Gateway (Envoy v1.39.3): borda Zero Trust. JWT (JWKS do Keycloak) + OPA +
+# rate limit local + roteamento mTLS para os PSPs. Configuração em envoy.yaml
+# (adaptada de deploy/gateway/envoy.yaml), certificados no Secret tls-gateway
+# (criado pelo setup.sh: ca.crt, gateway.crt, gateway.key).
+#
+# NodePort 30080 -> hostPort 28080. O admin (9901) fica só no cluster; o
+# Prometheus o raspa pelo IP do pod.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  labels: { app: gateway, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  selector: { app: gateway }
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+    - { name: admin, port: 9901, targetPort: admin }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway-external
+  labels: { app: gateway, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  type: NodePort
+  selector: { app: gateway }
+  ports:
+    - { name: http, port: 8080, targetPort: http, nodePort: 30080 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  labels: { app: gateway, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: gateway }
+  template:
+    metadata:
+      labels: { app: gateway, app.kubernetes.io/part-of: urubu-do-pix }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9901"
+        prometheus.io/path: /stats/prometheus
+        prometheus.io/job: envoy
+    spec:
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: envoy
+          image: envoyproxy/envoy:v1.39.3
+          # 2 threads de worker: o padrão é 1 por CPU do HOST (24), que sob limite de CPU de cgroup só gera throttling.
+          args: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warn", "--concurrency", "2"]
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: admin, containerPort: 9901 }
+          # /healthz é uma direct_response do próprio listener (sem JWT, sem OPA).
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 3
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          lifecycle:
+            # Sai dos Endpoints/DNS antes de o processo receber SIGTERM (redução de réplicas sem recusar conexões).
+            preStop:
+              sleep: { seconds: 8 }
+          resources:
+            requests: { cpu: 250m, memory: 128Mi }
+            limits: { cpu: "2", memory: 256Mi }
+          volumeMounts:
+            - { name: config, mountPath: /etc/envoy, readOnly: true }
+            - { name: certs, mountPath: /certs, readOnly: true }
+      volumes:
+        - name: config
+          configMap: { name: gateway-envoy }
+        - name: certs
+          secret:
+            secretName: tls-gateway
+            defaultMode: 0444

@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - prometheus.yaml
+  - grafana.yaml
+  - jaeger.yaml
+configMapGenerator:
+  - name: grafana-datasources
+    files:
+      - datasources.yml=../../observability/grafana/provisioning/datasources/datasources.yml
+  - name: grafana-dashboard-provider
+    files:
+      - dashboards.yml=../../observability/grafana/provisioning/dashboards/dashboards.yml
+  - name: grafana-dashboards
+    files:
+      - urubu-do-pix.json=../../observability/grafana/dashboards/urubu-do-pix.json

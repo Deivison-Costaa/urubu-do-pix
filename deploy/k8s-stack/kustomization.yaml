@@ -1,0 +1,24 @@
+# Sistema completo do Urubu do Pix no cluster kind urubu-k8s.
+#
+# Os ConfigMaps (realm, política OPA, dashboard...) são gerados de arquivos que
+# ficam FORA desta pasta (deploy/keycloak, deploy/opa, deploy/observability),
+# para existir uma única fonte da verdade. Por isso o kustomize precisa rodar
+# sem a restrição de carga de arquivos; o setup.sh já faz isto:
+#
+#   kubectl kustomize --load-restrictor=LoadRestrictionsNone deploy/k8s-stack | kubectl apply -f -
+#
+# Os Secrets de mTLS (tls-<serviço>) NÃO estão aqui: o setup.sh os cria a partir
+# dos certificados gerados por cmd/certgen (chaves privadas não vão para o Git).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: pix
+resources:
+  - namespace.yaml
+  - postgres
+  - redpanda
+  - redis
+  - keycloak
+  - opa
+  - gateway
+  - observability
+  - services
