@@ -2,6 +2,9 @@ package spi
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -10,6 +13,7 @@ import (
 
 	"github.com/Deivison-Costaa/urubu-do-pix/pkg/contracts"
 	"github.com/Deivison-Costaa/urubu-do-pix/pkg/messaging"
+	"github.com/Deivison-Costaa/urubu-do-pix/pkg/platform"
 )
 
 const (
@@ -110,5 +114,70 @@ func TestHandleMessagePermanentErrors(t *testing.T) {
 			require.Error(t, err)
 			assert.True(t, messaging.IsPermanent(err), "deve ir direto para a DLQ: %v", err)
 		})
+	}
+}
+
+func TestTopics(t *testing.T) {
+	var names []string
+	for _, s := range Topics() {
+		names = append(names, s.Name)
+		assert.EqualValues(t, 0, s.Partitions, s.Name) // 0 = messaging.DefaultPartitions() (KAFKA_PARTITIONS)
+	}
+	assert.ElementsMatch(t, []string{
+		"pix.orders", "pix.responses", "pix.orders.dlq", "pix.responses.dlq",
+		"pix.psp.00000001", "pix.psp.00000002", "pix.psp.00000003",
+	}, names)
+}
+
+func TestParseLimit(t *testing.T) {
+	tests := []struct {
+		in      string
+		want    int
+		wantErr bool
+	}{
+		{"", 1000, false},
+		{"1", 1, false},
+		{"250", 250, false},
+		{"10000", 10000, false},
+		{"10001", 10000, false},
+		{"999999999", 10000, false},
+		{"0", 0, true},
+		{"-3", 0, true},
+		{"abc", 0, true},
+		{"1.5", 0, true},
+	}
+	for _, tc := range tests {
+		got, err := parseLimit(tc.in)
+		if tc.wantErr {
+			assert.Error(t, err, tc.in)
+			continue
+		}
+		require.NoError(t, err, tc.in)
+		assert.Equal(t, tc.want, got, tc.in)
+	}
+}
+
+// Com TLS ligado, quem não apresenta certificado de auditor/tester recebe 403
+// antes de qualquer acesso ao banco (o pool nil nunca é tocado).
+func TestHandlerRequiresPeers(t *testing.T) {
+	svc := NewService(nil, Config{}, NewMetrics(nil), nil)
+	h := svc.Handler(platform.RequirePeers(true, "auditor", "tester"))
+	for _, path := range []string{"/internal/v1/audit/snapshot", "/internal/v1/audit/transfers"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		assert.Equal(t, http.StatusForbidden, rec.Code, path)
+		var body contracts.ErrorBody
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		assert.Equal(t, contracts.CodeForbidden, body.Error.Code)
+	}
+}
+
+func TestHandlerRejectsBadTransfersQuery(t *testing.T) {
+	svc := NewService(nil, Config{}, NewMetrics(nil), nil)
+	h := svc.Handler(platform.RequirePeers(false))
+	for _, q := range []string{"limit=0", "limit=abc", "limit=-1", "after=%00x"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/internal/v1/audit/transfers?"+q, nil))
+		assert.Equal(t, http.StatusBadRequest, rec.Code, q)
 	}
 }

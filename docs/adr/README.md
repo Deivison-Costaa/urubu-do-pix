@@ -6,7 +6,7 @@ A decisão de um ADR aceito não é reescrita. Se a decisão mudar, um ADR novo 
 
 | ADR | Decisão | Status | Data | Responsável |
 |---|---|---|---|---|
-| [0001](0001-saga-orquestrada-pelo-spi.md) | SAGA orquestrada pelo SPI, com Transactional Outbox e Inbox | Aceito | 2026-11-04 | Deivison Costa |
+| [0001](0001-saga-orquestrada-pelo-spi.md) | SAGA orquestrada pelo SPI, com Transactional Outbox e Inbox | Aceito | 2026-11-04, revisado no P03 | Deivison Costa |
 | [0002](0002-mensageria-redpanda.md) | Mensageria com Redpanda, uma caixa de entrada por participante e entrega pelo menos uma vez | Aceito | 2026-11-04, revisado no P03 | Giancarlo Silveira Cavalcante |
 | [0003](0003-zero-trust-borda-e-rede.md) | Zero Trust: gateway Envoy, segmentação de rede, JWT, OPA e mTLS | Aceito | 2026-11-04 | Herlan Alef de Lima Nascimento |
 | [0004](0004-pipeline-devsecops.md) | Pipeline DevSecOps com imagens distroless, SBOM e assinatura | Aceito | 2026-11-04 | Herlan Alef de Lima Nascimento |
