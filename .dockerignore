@@ -1,8 +1,45 @@
+# Contexto de build enxuto: só o que o `go build ./cmd/...` precisa
+# (go.mod, go.sum, cmd/, internal/, pkg/ e afins). Quanto menos coisa aqui,
+# menos vezes a camada `COPY . .` é invalidada à toa.
+
+# Controle de versão e editor
 .git
-.github
+.gitignore
+.gitattributes
+.idea
+.vscode
+
+# Documentação e material de apresentação
 docs
+**/*.md
+
+# Configuração de infraestrutura (Envoy, OPA, Keycloak, Prometheus, Grafana,
+# Toxiproxy, Dockerfile) e certificados gerados: são montados por volume no
+# Compose, nunca entram na imagem. Não há código Go em deploy/.
 deploy
-*.md
+
+# Scripts de carga (k6, JavaScript) e relatórios gerados pelos testes
+tests/load
+tests/**/results
+
+# Segredos de laboratório
 .env
 .env.*
-coverage.out
+*.pem
+*.key
+
+# Binários e artefatos de build locais
+bin
+dist
+*.exe
+*.test
+*.out
+coverage.*
+
+# Arquivos do próprio ambiente de execução
+docker-compose*.yml
+Makefile
+
+# Dependências locais
+vendor
+node_modules
