@@ -10,7 +10,7 @@ A decisão de um ADR aceito não é reescrita. Se a decisão mudar, um ADR novo 
 | [0002](0002-mensageria-redpanda.md) | Mensageria com Redpanda, uma caixa de entrada por participante e entrega pelo menos uma vez | Aceito | 2026-11-04, revisado no P03 | Giancarlo Silveira Cavalcante |
 | [0003](0003-zero-trust-borda-e-rede.md) | Zero Trust: gateway Envoy, segmentação de rede, JWT, OPA e mTLS | Aceito | 2026-11-04 | Herlan Alef de Lima Nascimento |
 | [0004](0004-pipeline-devsecops.md) | Pipeline DevSecOps com imagens distroless, SBOM e assinatura | Aceito | 2026-11-04 | Herlan Alef de Lima Nascimento |
-| [0005](0005-auditor-de-invariantes.md) | Auditor de invariantes fora dos bancos e observabilidade desde o início | Aceito | 2026-11-04 | Giancarlo Silveira Cavalcante |
+| [0005](0005-auditor-de-invariantes.md) | Auditor de invariantes fora dos bancos e observabilidade desde o início | Aceito | 2026-11-04, revisado no P03 | Giancarlo Silveira Cavalcante |
 | [0006](0006-mudanca-de-rumo-prototipo.md) | Mudança de rumo: a implementação do Projeto 03 parte do protótipo de outubro | Aceito | 2026-11-30 | Deivison Costa |
 | [0007](0007-resiliencia-circuit-breaker-hedging-proprios.md) | Circuit breaker e *request hedging* próprios, com *fallback* por limite de valor | Aceito | 2026-10-08 | Herlan Alef de Lima Nascimento |
 | [0008](0008-dict-cache-aside-e-token-bucket.md) | DICT com *cache-aside* no Redis e *token bucket* anti-varredura | Aceito | 2026-10-08 | Herlan Alef de Lima Nascimento |

@@ -44,3 +44,20 @@ O auditor roda ao fim de cada cenário de teste e devolve um relatório JSON com
 
 - O teste de fumaça já verifica o invariante 2 nos dados iniciais.
 - P03: cenários de carga e de caos (Toxiproxy, queda de containers) terminam com o relatório do auditor anexado aos resultados.
+
+## Revisão no Projeto 03 (2026-12)
+
+**O que mudou.** A decisão é a mesma: um auditor fora dos bancos, que só lê APIs, é o juiz de todo teste. A implementação veio do protótipo (`cmd/auditor`, `internal/auditor`; [ADR-0006](0006-mudanca-de-rumo-prototipo.md)):
+
+- **Só lê APIs, por mTLS:** `GET /internal/v1/audit/snapshot` no SPI e em cada PSP, e as listas paginadas de pagamentos e transferências, por cursor de EndToEndId. Essas rotas só aceitam os certificados `auditor` e `tester`, e o gateway as barra na borda.
+- **Sete invariantes**, no lugar das cinco do P02. Três valem sempre: `spi_conservation`, `no_duplicate_settlement` e `psp_ledger_matches_balance`. Quatro valem em repouso: `global_conservation`, `psp_backing`, `all_final` e `cross_reconciliation`. A "conservação em trânsito" do P02 virou `spi_conservation` (reservas + valor bloqueado = total inicial), que vale a todo instante porque o hold, a liquidação e a devolução mudam reserva e transferência na mesma transação. A regra de cada uma está em [fluxos-e-falhas.md](../arquitetura/fluxos-e-falhas.md#invariantes-e-como-são-verificados).
+- **Repouso provado, não suposto:** cada snapshot é lido em `REPEATABLE READ` somente leitura; o repouso só é declarado com duas leituras quiescentes e idênticas separadas por pelo menos 1 s e uma releitura final igual depois das listas. Sem repouso dentro do prazo, as invariantes de repouso saem como violadas: um juiz não aprova o que não verificou.
+- **Dois modos:** servidor (a cada 15 s publica `auditor_invariant_ok{invariant}`, que o painel do Grafana mostra) e linha de comando (`auditor check --wait=60s`, usado por `make audit`, pela fumaça e pela demonstração; sai com 1 se algo falhar).
+- **Observabilidade:** além de `/metrics`, `/healthz` e `/readyz` em todo serviço, o Jaeger com OpenTelemetry entrou, como previsto ([ADR-0011](0011-observabilidade-opentelemetry-prometheus-grafana-jaeger.md)): um pagamento aparece como um trace só, do gateway ao crédito no recebedor, atravessando o Kafka.
+
+**Por quê.** Sob carga, os serviços são lidos em instantes diferentes e há dinheiro em trânsito. Sem prova de repouso, o auditor daria falso alarme ou, pior, falso aprovado. As invariantes "sempre" vigiam o sistema durante a carga; as de repouso fecham cada cenário.
+
+**Números medidos** em 30/11/2026 ([e2e](../resultados/e2e-2026-11.txt), [caos](../resultados/caos-2026-11.txt)):
+
+- C1: todos os cenários e2e e de caos terminaram com as sete invariantes OK e a soma dos saldos dos clientes igual ao total inicial do SPI (150.000.000 centavos), inclusive depois de derrubar o SPI, o PSP recebedor e o banco do pagador sob carga.
+- C2: depois de 12.000 reenvios da mesma ordem, `no_duplicate_settlement` com `duplicate_settlements=0`; o auditor provou o repouso 3,3 s depois do fim dos reenvios.
