@@ -1,4 +1,6 @@
 # Atualizações semanais de dependências (supply chain, ADR-0004).
+# Fora daqui: as versões das ferramentas do pipeline (golangci-lint,
+# govulncheck, Trivy, Cosign) ficam no bloco `env` do ci.yml e são trocadas à mão.
 version: 2
 updates:
   - package-ecosystem: gomod
@@ -6,6 +8,7 @@ updates:
     schedule: { interval: weekly }
     groups:
       go: { patterns: ["*"] }
+  # Imagens base da imagem única (golang e distroless).
   - package-ecosystem: docker
     directory: /deploy/docker
     schedule: { interval: weekly }
