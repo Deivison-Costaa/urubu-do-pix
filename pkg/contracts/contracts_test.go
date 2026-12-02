@@ -2,12 +2,26 @@ package contracts
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
 
+func TestEndToEndID(t *testing.T) {
+	now := time.Date(2026, 10, 8, 22, 30, 0, 0, time.UTC)
+	id := NewEndToEndID("00000001", now)
+	require.Len(t, id, 32)
+	require.True(t, IsEndToEndID(id), id)
+	require.Equal(t, "E00000001202610082230", id[:21])
+	ispb, ok := ISPBFromEndToEndID(id)
+	require.True(t, ok)
+	require.Equal(t, "00000001", ispb)
+	require.NotEqual(t, id, NewEndToEndID("00000001", now))
+	require.False(t, IsEndToEndID("E0000000120261008223"))
+}
+
 func TestEnvelopeRoundTrip(t *testing.T) {
-	order := PaymentOrder{EndToEndID: "E00000001202610082230a1b2c3d4e5f", AmountCents: 1234}
+	order := PaymentOrder{EndToEndID: NewEndToEndID("00000001", time.Now()), AmountCents: 1234}
 	env, err := NewEnvelope(MsgPaymentOrder, order.EndToEndID, "psp-a", order)
 	require.NoError(t, err)
 	raw, err := env.Marshal()
