@@ -1,0 +1,14 @@
+# Provider de arquivos: carrega os dashboards JSON de /var/lib/grafana/dashboards
+# (montado a partir de deploy/observability/grafana/dashboards).
+apiVersion: 1
+
+providers:
+  - name: urubu-do-pix
+    orgId: 1
+    folder: Observabilidade
+    type: file
+    disableDeletion: false
+    allowUiUpdates: true
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards
