@@ -1,12 +1,15 @@
 package spi
 
 import (
+	"context"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/Deivison-Costaa/urubu-do-pix/pkg/contracts"
+	"github.com/Deivison-Costaa/urubu-do-pix/pkg/messaging"
 )
 
 const (
@@ -68,6 +71,44 @@ func TestValidateOrder(t *testing.T) {
 			if tc.want != "" {
 				assert.NotEmpty(t, detail)
 			}
+		})
+	}
+}
+
+// Os handlers rejeitam mensagens malformadas antes de abrir transação, então
+// não precisam de banco: um pool nil nunca é tocado nestes caminhos.
+func TestHandleMessagePermanentErrors(t *testing.T) {
+	svc := NewService(nil, Config{AcceptTimeout: time.Second}, NewMetrics(nil), nil)
+	env := func(typ contracts.MessageType, e2e string, payload any) []byte {
+		e, err := contracts.NewEnvelope(typ, e2e, "psp-a", payload)
+		require.NoError(t, err)
+		b, err := e.Marshal()
+		require.NoError(t, err)
+		return b
+	}
+	order := validOrder()
+
+	tests := []struct {
+		name  string
+		topic string
+		value []byte
+	}{
+		{"nao e json", contracts.TopicOrders, []byte("{not json")},
+		{"envelope sem campos obrigatorios", contracts.TopicOrders, []byte(`{"message_id":"x"}`)},
+		{"tipo errado para o topico de ordens", contracts.TopicOrders, env(contracts.MsgCreditResponse, order.EndToEndID, contracts.CreditResponse{EndToEndID: order.EndToEndID})},
+		{"tipo errado para o topico de respostas", contracts.TopicResponses, env(contracts.MsgPaymentOrder, order.EndToEndID, order)},
+		{"tipo desconhecido", contracts.TopicOrders, env("Mystery", order.EndToEndID, order)},
+		{"topico inesperado", "pix.other", env(contracts.MsgPaymentOrder, order.EndToEndID, order)},
+		{"payload nao e uma ordem", contracts.TopicOrders, []byte(`{"message_id":"m","type":"PaymentOrder","end_to_end_id":"E1","payload":"texto"}`)},
+		{"e2e do payload diferente do envelope (ordem)", contracts.TopicOrders, env(contracts.MsgPaymentOrder, "E-outro", order)},
+		{"e2e vazio no payload (ordem)", contracts.TopicOrders, env(contracts.MsgPaymentOrder, order.EndToEndID, contracts.PaymentOrder{})},
+		{"e2e do payload diferente do envelope (resposta)", contracts.TopicResponses, env(contracts.MsgCreditResponse, "E-outro", contracts.CreditResponse{EndToEndID: order.EndToEndID})},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			err := svc.HandleMessage(context.Background(), messaging.Message{Topic: tc.topic, Value: tc.value})
+			require.Error(t, err)
+			assert.True(t, messaging.IsPermanent(err), "deve ir direto para a DLQ: %v", err)
 		})
 	}
 }
