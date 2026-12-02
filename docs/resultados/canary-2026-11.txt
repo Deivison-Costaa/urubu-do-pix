@@ -1,0 +1,126 @@
+# Urubu do Pix, Projeto 03: canary do antifraude com Argo Rollouts no kind (C7)
+# Commit: 9bd1ded da branch p03/alvo
+# Data: 30/11/2026, das 21:30 às 21:37 (UTC-3); cluster urubu-canary recriado do zero por deploy/k8s/setup.sh
+# Comando: go test -tags canary -count=1 -timeout 30m -v ./tests/canary/
+# Máquina: AMD Ryzen 9 9900X, 32 GB de RAM, SSD NVMe; Windows 11 Pro com Docker Desktop 29.1.3 (WSL2, VM com 24 CPUs e 15,2 GiB); kind v0.33.0, Argo Rollouts v1.9.1.
+# Ambiente: Compose derrubado; oito containers de outros projetos estavam no ar.
+
+=== RUN   TestCanaryBom
+    canary_test.go:344: canary bom promovido a 100% e Healthy em 2m4s
+    canary_test.go:345: 
+        Name:            antifraude
+        Namespace:       urubu
+        Status:          ✔ Healthy
+        Strategy:        Canary
+          Step:          4/4
+          SetWeight:     100
+          ActualWeight:  100
+        Images:          urubu-do-pix:canary (stable)
+        Replicas:
+          Desired:       5
+          Current:       5
+          Updated:       5
+          Ready:         5
+          Available:     5
+        
+        NAME                                    KIND         STATUS         AGE    INFO
+        ⟳ antifraude                            Rollout      ✔ Healthy      2m13s  
+        ├──# revision:2                                                            
+        │  ├──⧉ antifraude-5dfbb6db4d           ReplicaSet   ✔ Healthy      2m4s   stable
+        │  │  ├──□ antifraude-5dfbb6db4d-rfqdx  Pod          ✔ Running      2m4s   ready:1/1
+        │  │  ├──□ antifraude-5dfbb6db4d-2cc6w  Pod          ✔ Running      63s    ready:1/1
+        │  │  ├──□ antifraude-5dfbb6db4d-tphxb  Pod          ✔ Running      63s    ready:1/1
+        │  │  ├──□ antifraude-5dfbb6db4d-7gm7v  Pod          ✔ Running      2s     ready:1/1
+        │  │  └──□ antifraude-5dfbb6db4d-npztc  Pod          ✔ Running      2s     ready:1/1
+        │  ├──α antifraude-5dfbb6db4d-2-1       AnalysisRun  ✔ Successful   2m3s   ✔ 3
+        │  └──α antifraude-5dfbb6db4d-2-3       AnalysisRun  ✔ Successful   62s    ✔ 3
+        └──# revision:1                                                            
+           └──⧉ antifraude-857d5c8fc9           ReplicaSet   • ScaledDown   2m13s  
+              └──□ antifraude-857d5c8fc9-f7dxp  Pod          ◌ Terminating  2m13s  ready:0/1
+    canary_test.go:361: AnalysisRun antifraude-5dfbb6db4d-2-1: Successful
+    canary_test.go:361: AnalysisRun antifraude-5dfbb6db4d-2-3: Successful
+    canary_test.go:370: carga durante o rollout: {Requests:6250 Errors5xx:0 Transport:23 ByModel:map[v1:4108 v2:2119]}
+--- PASS: TestCanaryBom (124.92s)
+=== RUN   TestCanaryRuim
+    canary_test.go:399: TEMPO do início do rollout (patch) até o abort: 41.3s
+    canary_test.go:409: TEMPO do início até só restarem pods estáveis (tráfego 100% estável): 42.5s
+    canary_test.go:410: 
+        Name:            antifraude
+        Namespace:       urubu
+        Status:          ✖ Degraded
+        Message:         RolloutAborted: Rollout aborted update to revision 4: Step-based analysis phase error/failed: Metric "erro-5xx-canary" assessed Failed due to failed (2) > failureLimit (1)
+        Strategy:        Canary
+          Step:          0/4
+          SetWeight:     0
+          ActualWeight:  0
+        Images:          urubu-do-pix:canary (stable)
+        Replicas:
+          Desired:       5
+          Current:       5
+          Updated:       0
+          Ready:         5
+          Available:     5
+        
+        NAME                                    KIND         STATUS         AGE    INFO
+        ⟳ antifraude                            Rollout      ✖ Degraded     5m2s   
+        ├──# revision:4                                                            
+        │  ├──⧉ antifraude-7f995b8885           ReplicaSet   • ScaledDown   42s    canary
+        │  │  └──□ antifraude-7f995b8885-4xg6n  Pod          ◌ Terminating  42s    ready:0/1
+        │  └──α antifraude-7f995b8885-4-1       AnalysisRun  ✖ Failed       41s    ✖ 2
+        ├──# revision:3                                                            
+        │  ├──⧉ antifraude-857d5c8fc9           ReplicaSet   ✔ Healthy      5m2s   stable
+        │  │  ├──□ antifraude-857d5c8fc9-hb84r  Pod          ✔ Running      2m48s  ready:1/1
+        │  │  ├──□ antifraude-857d5c8fc9-4bnkf  Pod          ✔ Running      107s   ready:1/1
+        │  │  ├──□ antifraude-857d5c8fc9-tmpbr  Pod          ✔ Running      106s   ready:1/1
+        │  │  ├──□ antifraude-857d5c8fc9-5c7w5  Pod          ✔ Running      45s    ready:1/1
+        │  │  └──□ antifraude-857d5c8fc9-k5w4l  Pod          ✔ Running      1s     ready:1/1
+        │  ├──α antifraude-857d5c8fc9-3-1       AnalysisRun  ✔ Successful   2m47s  ✔ 3
+        │  └──α antifraude-857d5c8fc9-3-3       AnalysisRun  ✔ Successful   105s   ✔ 3
+        └──# revision:2                                                            
+           ├──⧉ antifraude-5dfbb6db4d           ReplicaSet   • ScaledDown   4m53s  
+           ├──α antifraude-5dfbb6db4d-2-1       AnalysisRun  ✔ Successful   4m52s  ✔ 3
+           └──α antifraude-5dfbb6db4d-2-3       AnalysisRun  ✔ Successful   3m51s  ✔ 3
+    canary_test.go:413: status: phase=Degraded abort=true message="RolloutAborted: Rollout aborted update to revision 4: Step-based analysis phase error/failed: Metric \"erro-5xx-canary\" assessed Failed due to failed (2) > failureLimit (1)"
+    canary_test.go:428: AnalysisRun antifraude-7f995b8885-4-1: Failed (Metric "erro-5xx-canary" assessed Failed due to failed (2) > failureLimit (1))
+    canary_test.go:440: req/s no hash do canary (janela 15s): 0 (série existe: false)
+    canary_test.go:446: req/s no hash estável (janela 15s): 49.6
+    canary_test.go:451: gerador de carga nos últimos 15s: {Requests:750 Errors5xx:0 Transport:4 ByModel:map[v1:746]}
+    canary_test.go:456: carga desde o patch (inclui a janela do canary): {Requests:3500 Errors5xx:14 Transport:41 ByModel:map[v1:3006 v2:439]}
+    canary_test.go:460: Rollout restaurado:
+        Name:            antifraude
+        Namespace:       urubu
+        Status:          ✔ Healthy
+        Strategy:        Canary
+          Step:          4/4
+          SetWeight:     100
+          ActualWeight:  100
+        Images:          urubu-do-pix:canary (stable)
+        Replicas:
+          Desired:       5
+          Current:       5
+          Updated:       5
+          Ready:         5
+          Available:     5
+        
+        NAME                                    KIND         STATUS        AGE    INFO
+        ⟳ antifraude                            Rollout      ✔ Healthy     5m28s  
+        ├──# revision:5                                                           
+        │  └──⧉ antifraude-857d5c8fc9           ReplicaSet   ✔ Healthy     5m28s  stable
+        │     ├──□ antifraude-857d5c8fc9-hb84r  Pod          ✔ Running     3m14s  ready:1/1
+        │     ├──□ antifraude-857d5c8fc9-4bnkf  Pod          ✔ Running     2m13s  ready:1/1
+        │     ├──□ antifraude-857d5c8fc9-tmpbr  Pod          ✔ Running     2m12s  ready:1/1
+        │     ├──□ antifraude-857d5c8fc9-5c7w5  Pod          ✔ Running     71s    ready:1/1
+        │     └──□ antifraude-857d5c8fc9-k5w4l  Pod          ✔ Running     27s    ready:1/1
+        ├──# revision:4                                                           
+        │  ├──⧉ antifraude-7f995b8885           ReplicaSet   • ScaledDown  68s    
+        │  └──α antifraude-7f995b8885-4-1       AnalysisRun  ✖ Failed      67s    ✖ 2
+        ├──# revision:3                                                           
+        │  ├──α antifraude-857d5c8fc9-3-1       AnalysisRun  ✔ Successful  3m13s  ✔ 3
+        │  └──α antifraude-857d5c8fc9-3-3       AnalysisRun  ✔ Successful  2m11s  ✔ 3
+        └──# revision:2                                                           
+           ├──⧉ antifraude-5dfbb6db4d           ReplicaSet   • ScaledDown  5m19s  
+           ├──α antifraude-5dfbb6db4d-2-1       AnalysisRun  ✔ Successful  5m18s  ✔ 3
+           └──α antifraude-5dfbb6db4d-2-3       AnalysisRun  ✔ Successful  4m17s  ✔ 3
+--- PASS: TestCanaryRuim (194.77s)
+PASS
+ok  	github.com/Deivison-Costaa/urubu-do-pix/tests/canary	320.019s
