@@ -104,4 +104,4 @@ Uma entrada por tarefa, da mais recente para a mais antiga:
 - **Resultado:**
   - Aceito: o tema de pagamentos instantâneos inspirado no Pix, escolhido entre cinco sugestões. As outras quatro (bolsa de valores com motor de casamento determinístico, central de transplantes, CI/CD com cadeia de suprimentos verificável e rede de recarga de veículos elétricos) foram descartadas.
   - Corrigido: os nomes sugeridos pela IA ("SPI-Sim" e depois "SomaZero") foram trocados por "Urubu do Pix", escolhido pela equipe.
-  - Revisão da proposta pela equipe: *a preencher*
+  - Revisão da proposta pela equipe: a equipe escolheu o tema do Pix entre as cinco sugestões, trocou o nome sugerido pela IA por "Urubu do Pix", leu a proposta e fez ajustes no texto antes da entrega; a proposta foi aprovada. No Projeto 02, o fluxo da liquidação mudou em relação à proposta: o SPI passou a pedir o aceite do recebedor antes de liquidar, como no Pix real ([ADR-0001](../adr/0001-saga-orquestrada-pelo-spi.md)).
