@@ -1,0 +1,14 @@
+[
+  {
+    "name": "antifraude",
+    "listen": "0.0.0.0:28443",
+    "upstream": "antifraude:8443",
+    "enabled": true
+  },
+  {
+    "name": "dict",
+    "listen": "0.0.0.0:28444",
+    "upstream": "dict:8443",
+    "enabled": true
+  }
+]
