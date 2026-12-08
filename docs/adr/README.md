@@ -19,6 +19,7 @@ A decisão de um ADR aceito não é reescrita. Se a decisão mudar, um ADR novo 
 | [0011](0011-observabilidade-opentelemetry-prometheus-grafana-jaeger.md) | Observabilidade com OpenTelemetry, Jaeger, Prometheus e Grafana; métricas de negócio | Aceito | 2026-10-08 | Deivison Costa |
 | [0012](0012-kubernetes-local-e-canary.md) | Kubernetes local (kind) com Argo Rollouts para o canary; Docker Compose para o dia a dia | Aceito | 2026-10-08, revisado em 2026-11-30 | Herlan Alef de Lima Nascimento |
 | [0013](0013-estrategia-de-testes.md) | Testes com Testcontainers, e2e e caos em Go, Toxiproxy e k6 | Aceito | 2026-10-08 | Giancarlo Silveira Cavalcante |
+| [0014](0014-autoscaling-horizontal.md) | Autoscaling horizontal: HPA por CPU e KEDA pelo atraso do Kafka | Aceito | 2026-10-11 | Deivison Costa |
 
 ## Modelo
 

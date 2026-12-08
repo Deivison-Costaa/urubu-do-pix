@@ -1,0 +1,95 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: psp-a
+  labels: { app: psp-a, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  # Evicções voluntárias (drain de nó) nunca derrubam mais da metade das réplicas.
+  # A redução de réplicas do HPA/KEDA NÃO passa pelo PDB: ela é protegida pelo preStop + shutdown gracioso.
+  minAvailable: 50%
+  selector:
+    matchLabels: { app: psp-a }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: psp-b
+  labels: { app: psp-b, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  # Evicções voluntárias (drain de nó) nunca derrubam mais da metade das réplicas.
+  # A redução de réplicas do HPA/KEDA NÃO passa pelo PDB: ela é protegida pelo preStop + shutdown gracioso.
+  minAvailable: 50%
+  selector:
+    matchLabels: { app: psp-b }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: psp-c
+  labels: { app: psp-c, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  # Evicções voluntárias (drain de nó) nunca derrubam mais da metade das réplicas.
+  # A redução de réplicas do HPA/KEDA NÃO passa pelo PDB: ela é protegida pelo preStop + shutdown gracioso.
+  minAvailable: 50%
+  selector:
+    matchLabels: { app: psp-c }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: dict
+  labels: { app: dict, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  # Evicções voluntárias (drain de nó) nunca derrubam mais da metade das réplicas.
+  # A redução de réplicas do HPA/KEDA NÃO passa pelo PDB: ela é protegida pelo preStop + shutdown gracioso.
+  minAvailable: 50%
+  selector:
+    matchLabels: { app: dict }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: antifraude
+  labels: { app: antifraude, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  # Evicções voluntárias (drain de nó) nunca derrubam mais da metade das réplicas.
+  # A redução de réplicas do HPA/KEDA NÃO passa pelo PDB: ela é protegida pelo preStop + shutdown gracioso.
+  minAvailable: 50%
+  selector:
+    matchLabels: { app: antifraude }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: gateway
+  labels: { app: gateway, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  # Evicções voluntárias (drain de nó) nunca derrubam mais da metade das réplicas.
+  # A redução de réplicas do HPA/KEDA NÃO passa pelo PDB: ela é protegida pelo preStop + shutdown gracioso.
+  minAvailable: 50%
+  selector:
+    matchLabels: { app: gateway }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: opa
+  labels: { app: opa, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  # Evicções voluntárias (drain de nó) nunca derrubam mais da metade das réplicas.
+  # A redução de réplicas do HPA/KEDA NÃO passa pelo PDB: ela é protegida pelo preStop + shutdown gracioso.
+  minAvailable: 50%
+  selector:
+    matchLabels: { app: opa }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: spi
+  labels: { app: spi, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  # Evicções voluntárias (drain de nó) nunca derrubam mais da metade das réplicas.
+  # A redução de réplicas do HPA/KEDA NÃO passa pelo PDB: ela é protegida pelo preStop + shutdown gracioso.
+  minAvailable: 50%
+  selector:
+    matchLabels: { app: spi }

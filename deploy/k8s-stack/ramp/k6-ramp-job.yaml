@@ -1,0 +1,42 @@
+# Job k6 da rampa em degraus (tests/load/ramp.js). Criado por deploy/k8s-stack/ramp.sh.
+# O k6 também consome CPU desta máquina: 6 CPUs de limite e 4 GiB bastam para ~3.000 req/s
+# com até 1.000 VUs.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: k6-ramp
+  labels: { app: k6-ramp, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 7200
+  template:
+    metadata:
+      labels: { app: k6-ramp }
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: k6
+          image: grafana/k6:2.3.0
+          args: ["run", "/scripts/ramp.js"]
+          env:
+            - { name: GATEWAY_URL, value: "http://gateway:8080" }
+            - { name: KEYCLOAK_URL, value: "http://keycloak:8080" }
+            - { name: PROMETHEUS_URL, value: "http://prometheus:9090" }
+            - { name: STEPS, value: "100,500,1000,1500,2000,2500,3000" }
+            - { name: STEP_DURATION, value: "2m" }
+            - { name: DOWN_DURATION, value: "3m" }
+            - { name: TAIL_DURATION, value: "3m" }
+            - { name: USERS_PER_PSP, value: "500" }
+            - { name: GOMEMLIMIT, value: 3500MiB }
+          resources:
+            requests: { cpu: "1", memory: 1Gi }
+            limits: { cpu: "6", memory: 4Gi }
+          volumeMounts:
+            - { name: scripts, mountPath: /scripts, readOnly: true }
+            - { name: results, mountPath: /scripts/results }
+      volumes:
+        - name: scripts
+          configMap: { name: k6-scripts }
+        - name: results
+          emptyDir: {}

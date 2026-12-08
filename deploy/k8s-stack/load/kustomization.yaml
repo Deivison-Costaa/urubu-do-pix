@@ -1,0 +1,15 @@
+# Job de carga (k6) dentro do cluster. Não faz parte do kustomization raiz.
+#   bash deploy/k8s-stack/load.sh [RATE] [DURATION]
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: pix
+resources:
+  - k6-job.yaml
+configMapGenerator:
+  - name: k6-scripts
+    options:
+      disableNameSuffixHash: true
+    files:
+      - lib.js=../../../tests/load/lib.js
+      - pix.js=../../../tests/load/pix.js
+      - smoke.js=../../../tests/load/smoke.js

@@ -1,0 +1,43 @@
+# SPI escalado pelo ATRASO (lag) do grupo de consumo "spi" no Redpanda, que fala o protocolo Kafka.
+# O KEDA cria e gerencia o HPA "keda-hpa-spi". Réplicas desejadas por gatilho = ceil(lag / lagThreshold);
+# vale o maior entre os dois tópicos. Teto: 8 réplicas (<= 48 partições; 8 x DB_MAX_CONNS 30 = 240 <= 300).
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: spi
+  labels: { app: spi, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  scaleTargetRef: { name: spi }
+  minReplicaCount: 1
+  maxReplicaCount: 3
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          selectPolicy: Max
+          policies:
+            - { type: Percent, value: 100, periodSeconds: 15 }
+            - { type: Pods, value: 4, periodSeconds: 15 }
+        scaleDown:
+          stabilizationWindowSeconds: 60
+          selectPolicy: Min
+          policies:
+            - { type: Percent, value: 50, periodSeconds: 30 }
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: redpanda.pix.svc.cluster.local:9092
+        consumerGroup: spi
+        topic: pix.orders
+        lagThreshold: "200"
+        activationLagThreshold: "20"
+        offsetResetPolicy: latest
+    - type: kafka
+      metadata:
+        bootstrapServers: redpanda.pix.svc.cluster.local:9092
+        consumerGroup: spi
+        topic: pix.responses
+        lagThreshold: "200"
+        activationLagThreshold: "20"
+        offsetResetPolicy: latest
