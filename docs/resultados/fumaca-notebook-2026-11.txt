@@ -1,0 +1,50 @@
+# Urubu do Pix, Projeto 03: Teste de fumaça do ambiente, no notebook
+# Commit: f67004a da branch p03/alvo. A correção do gateway (9bd1ded) não muda estas medições: o `make up` criou todos os containers juntos, e o Envoy ficou com um endpoint por PSP o tempo todo.
+# Data: 30/11/2026, das 12:03 às 12:04 (UTC-3)
+# Comando: make fumaca
+# Máquina: notebook com Intel Core i7-13650HX (14 núcleos, 20 threads), 15 GB de RAM e SSD NVMe SK Hynix de 512 GB com btrfs (compressão zstd); Fedora com Docker 29.9.3 e Docker Compose v5.7.0.
+# Medição de segundo hardware. Os números oficiais são os do PC, nos arquivos sem "notebook" no nome.
+
+Aguardando o gateway
+1. Autenticação na borda
+  [32mok[0m    sem token: /psp-a/v1/me
+  [32mok[0m    com token: /psp-a/v1/me
+2. Rotas internas dos PSPs fora da borda
+  [32mok[0m    /psp-a/metrics barrada na borda (403)
+  [32mok[0m    /psp-a/internal/v1/audit/snapshot barrada na borda (403)
+3. Serviços do núcleo fora da borda
+  [32mok[0m    /spi/readyz barrada na borda (404)
+  [32mok[0m    /dict/readyz barrada na borda (404)
+  [32mok[0m    /antifraude/readyz barrada na borda (404)
+  [32mok[0m    /auditor/readyz barrada na borda (404)
+4. Admin do Envoy
+  [32mok[0m    admin inalcançável pela rede borda (000)
+  [32mok[0m    métricas do gateway pela rede observabilidade
+  [32mok[0m    listener de métricas só aceita GET /stats/prometheus
+5. Segmentação de rede
+  [32mok[0m    pg-spi alcançável pela rede db-spi (controle)
+  [32mok[0m    pg-spi inalcançável pela rede nucleo
+  [32mok[0m    pg-spi inalcançável pela rede borda
+  [32mok[0m    banco do PSP B inalcançável pela rede db-psp-a
+  [32mok[0m    redis alcançável pela rede db-dict (controle)
+  [32mok[0m    redpanda alcançável pela rede nucleo (controle)
+  [32mok[0m    redis inalcançável pela rede borda
+  [32mok[0m    redpanda inalcançável pela rede borda
+6. Endurecimento dos containers Go
+  [32mok[0m    psp-a: rootfs somente leitura, sem capabilities, no-new-privileges
+  [32mok[0m    psp-b: rootfs somente leitura, sem capabilities, no-new-privileges
+  [32mok[0m    psp-c: rootfs somente leitura, sem capabilities, no-new-privileges
+  [32mok[0m    spi: rootfs somente leitura, sem capabilities, no-new-privileges
+  [32mok[0m    dict: rootfs somente leitura, sem capabilities, no-new-privileges
+  [32mok[0m    antifraude: rootfs somente leitura, sem capabilities, no-new-privileges
+  [32mok[0m    auditor: rootfs somente leitura, sem capabilities, no-new-privileges
+7. Tópicos do Redpanda
+  [32mok[0m    tópico pix.orders e DLQ
+  [32mok[0m    tópico pix.responses e DLQ
+  [32mok[0m    tópico pix.psp.00000001 e DLQ
+  [32mok[0m    tópico pix.psp.00000002 e DLQ
+  [32mok[0m    tópico pix.psp.00000003 e DLQ
+8. Auditor de invariantes (dados iniciais)
+  [32mok[0m    auditor check: nenhum invariante violado
+
+Todas as verificações passaram
