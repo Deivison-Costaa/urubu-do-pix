@@ -32,7 +32,7 @@ Uma entrada por tarefa, da mais recente para a mais antiga:
   - Encontrado ao montar: um teste de integração do relay (`TestRelayStopsCleanly`) falhava de vez em quando. Um teste diagnóstico mostrou a causa: o pgxpool destrói numa goroutine a conexão de uma consulta cortada pelo cancelamento, e ela ainda conta como emprestada por alguns milissegundos. O teste passou a esperar a contagem zerar. E o ADR-0009 dizia que só podia haver um relay por banco, ao contrário do código, que usa um *advisory lock* por lote: o texto foi corrigido.
   - Verificação: testes com `-race` e de integração (Testcontainers) verdes, golangci-lint e actionlint sem apontamentos, govulncheck e Trivy sem vulnerabilidade alta corrigível, 16 diagramas Mermaid renderizados sem erro, todos os links relativos dos documentos conferidos e o PDF dos slides conferido slide a slide (18 páginas, sem texto cortado). As lições dos slides de Giancarlo e Herlan são rascunhos, para cada um ajustar.
   - Revisão pela equipe (cada integrante registra a sua):
-    - **Deivison Costa** (liquidação, observabilidade e coordenação): *a preencher*
+    - **Deivison Costa** (liquidação, observabilidade e coordenação): a IA serviu para escrever o código e os testes e para o debugging. Na minha frente, o debugging do C3 no notebook mostrou, com amostras do disco a cada 5 s, que o SPI fica três vezes mais lento quando o disco perde velocidade de escrita, por causa do fsync por mensagem. Na coordenação, a IA montou a divisão em commits por frente, e eu conferi cada rodada de envio contra o repositório de preparação.
     - **Giancarlo Silveira Cavalcante** (bancos, mensageria e qualidade): *a preencher*
     - **Herlan Alef de Lima Nascimento** (borda, segurança e entrega): *a preencher*
 
@@ -75,7 +75,7 @@ Uma entrada por tarefa, da mais recente para a mais antiga:
   - Incidentes: o PC travou duas vezes (reset forçado sem tela azul), uma delas só ao ligar o Docker com os clusters kind subindo juntos; o restart automático dos nós foi desligado. O orquestrador refez de forma independente os testes de integração do SPI antes de aceitar a mudança no HOLD.
   - Nota do Projeto 03: o P02 foi refeito no notebook, sem este código, porque o PC onde ele estava ficou inacessível em novembro. No P03, o protótipo foi revisado, unido ao P02 e dividido em commits por frente, e cada integrante envia a sua parte ([ADR-0006](../adr/0006-mudanca-de-rumo-prototipo.md)). O que segue "a preencher" abaixo é a revisão de cada integrante.
   - Revisão pela equipe (cada integrante registra a sua):
-    - **Deivison Costa** (liquidação, observabilidade e coordenação): *a preencher*
+    - **Deivison Costa** (liquidação, observabilidade e coordenação): a IA serviu para escrever o código (HOLD do SPI, partições configuráveis e manifestos do Kubernetes), os testes de rampa e para o debugging das duas falhas que só apareceram sob escala: as réplicas novas sem tráfego por causa das conexões persistentes e o HOLD do SPI no caminho lento com muitas conexões. A meta de 3.000 Pix/s não foi alcançada: o teto medido nesta máquina ficou em ~500 a 700 Pix/s.
     - **Giancarlo Silveira Cavalcante** (bancos, mensageria e qualidade): *a preencher*
     - **Herlan Alef de Lima Nascimento** (borda, segurança e entrega): *a preencher*
 
@@ -92,7 +92,7 @@ Uma entrada por tarefa, da mais recente para a mais antiga:
   - Descartado ou pendente: nada foi publicado nem enviado ao GitHub. O código está no branch local e precisa de revisão da equipe antes de qualquer uso; a divisão de autoria por integrante (exigida pela avaliação individual) não se aplica a este experimento.
   - Nota do Projeto 03: o P02 foi refeito no notebook, sem este código, porque o PC onde ele estava ficou inacessível em novembro. No P03, o protótipo foi revisado, unido ao P02 e dividido em commits por frente, e cada integrante envia a sua parte ([ADR-0006](../adr/0006-mudanca-de-rumo-prototipo.md)). O que segue "a preencher" abaixo é a revisão de cada integrante.
   - Revisão pela equipe (cada integrante registra a sua):
-    - **Deivison Costa** (liquidação, observabilidade e coordenação): *a preencher*
+    - **Deivison Costa** (liquidação, observabilidade e coordenação): a IA serviu para escrever o código e os testes do protótipo e para o debugging da liquidação: os deadlocks nas contas de reserva particionadas (72 em 600 ordens), corrigidos com `SKIP LOCKED` + `SAVEPOINT`, e o p99 de 27 s na primeira medição do C3, que os traces e o `pg_stat_activity` levaram ao `pg_notify` da outbox e às linhas quentes de reserva (p99 de 0,234 s depois das correções).
     - **Giancarlo Silveira Cavalcante** (bancos, mensageria e qualidade): *a preencher*
     - **Herlan Alef de Lima Nascimento** (borda, segurança e entrega): *a preencher*
 
