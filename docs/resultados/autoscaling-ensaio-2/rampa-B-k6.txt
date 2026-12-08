@@ -1,0 +1,1 @@
+error: error from server (NotFound): jobs.batch "k6-ramp" not found in namespace "pix"

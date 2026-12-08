@@ -1,0 +1,197 @@
+# Urubu do Pix, Projeto 03: auditoria depois do C3 (C1)
+# Commit: 9bd1ded da branch p03/alvo
+# Data: 30/11/2026, 21:28 (UTC-3), logo depois da carga do C3 (c3-carga-2026-11.txt)
+# Comando: make audit (auditor check --wait=60s)
+# Máquina: AMD Ryzen 9 9900X, 32 GB de RAM, SSD NVMe; Windows 11 Pro com Docker Desktop 29.1.3 (WSL2, VM com 24 CPUs e 15,2 GiB) e Docker Compose 2.40.3.
+
+docker compose exec auditor /app/auditor check --wait=60s
+{
+  "taken_at": "2026-12-01T00:28:41.170919504Z",
+  "quiescent": true,
+  "ok": true,
+  "invariants": [
+    {
+      "name": "spi_conservation",
+      "ok": true,
+      "detail": "reserves=150000000 held=0 initial=150000000"
+    },
+    {
+      "name": "no_duplicate_settlement",
+      "ok": true,
+      "detail": "duplicate_settlements=0"
+    },
+    {
+      "name": "psp_ledger_matches_balance",
+      "ok": true,
+      "detail": "00000001 ledger=40741202 customers=40741202; 00000002 ledger=56274676 customers=56274676; 00000003 ledger=52984122 customers=52984122"
+    },
+    {
+      "name": "global_conservation",
+      "ok": true,
+      "detail": "customers=150000000 initial=150000000 (00000001=40741202 00000002=56274676 00000003=52984122)"
+    },
+    {
+      "name": "psp_backing",
+      "ok": true,
+      "detail": "00000001 reserve=40741202 customers=40741202; 00000002 reserve=56274676 customers=56274676; 00000003 reserve=52984122 customers=52984122"
+    },
+    {
+      "name": "all_final",
+      "ok": true,
+      "detail": "no intermediate states: spi awaiting_accept=0 held=0 outbox_pending=0; psps pending=0 accepted=0 outbox_pending=0"
+    },
+    {
+      "name": "cross_reconciliation",
+      "ok": true,
+      "detail": "transfers=673099 out=673175 in=673099 internal_ignored=117272"
+    }
+  ],
+  "spi": {
+    "taken_at": "2026-12-01T00:28:38.297216285Z",
+    "initial_total_cents": 150000000,
+    "reserves": {
+      "00000001": 40741202,
+      "00000002": 56274676,
+      "00000003": 52984122
+    },
+    "held_cents": 0,
+    "transfers": {
+      "AWAITING_ACCEPT": {
+        "count": 0,
+        "amount_cents": 0
+      },
+      "REJECTED": {
+        "count": 11386,
+        "amount_cents": 29050101
+      },
+      "SETTLED": {
+        "count": 661713,
+        "amount_cents": 1692729727
+      }
+    },
+    "duplicate_settlements": 0,
+    "outbox_pending": 0
+  },
+  "psps": [
+    {
+      "ispb": "00000001",
+      "taken_at": "2026-12-01T00:28:38.296987272Z",
+      "accounts_count": 50,
+      "customer_balance_cents": 40741202,
+      "ledger_balance_cents": 40741202,
+      "outbound": {
+        "COMPLETED": {
+          "count": 261522,
+          "amount_cents": 672661108
+        },
+        "PENDING": {
+          "count": 0,
+          "amount_cents": 0
+        },
+        "REFUNDED": {
+          "count": 3873,
+          "amount_cents": 9915548
+        },
+        "REJECTED": {
+          "count": 88,
+          "amount_cents": 2435126
+        }
+      },
+      "inbound": {
+        "ACCEPTED": {
+          "count": 0,
+          "amount_cents": 0
+        },
+        "COMPLETED": {
+          "count": 220073,
+          "amount_cents": 561575562
+        },
+        "REJECTED": {
+          "count": 3608,
+          "amount_cents": 9166889
+        }
+      },
+      "outbox_pending": 0
+    },
+    {
+      "ispb": "00000002",
+      "taken_at": "2026-12-01T00:28:38.297047562Z",
+      "accounts_count": 50,
+      "customer_balance_cents": 56274676,
+      "ledger_balance_cents": 56274676,
+      "outbound": {
+        "COMPLETED": {
+          "count": 258521,
+          "amount_cents": 659477880
+        },
+        "PENDING": {
+          "count": 0,
+          "amount_cents": 0
+        },
+        "REFUNDED": {
+          "count": 3617,
+          "amount_cents": 9179827
+        },
+        "REJECTED": {
+          "count": 0,
+          "amount_cents": 0
+        }
+      },
+      "inbound": {
+        "ACCEPTED": {
+          "count": 0,
+          "amount_cents": 0
+        },
+        "COMPLETED": {
+          "count": 221250,
+          "amount_cents": 566742505
+        },
+        "REJECTED": {
+          "count": 4131,
+          "amount_cents": 10520739
+        }
+      },
+      "outbox_pending": 0
+    },
+    {
+      "ispb": "00000003",
+      "taken_at": "2026-12-01T00:28:38.297001612Z",
+      "accounts_count": 50,
+      "customer_balance_cents": 52984122,
+      "ledger_balance_cents": 52984122,
+      "outbound": {
+        "COMPLETED": {
+          "count": 258930,
+          "amount_cents": 660972402
+        },
+        "PENDING": {
+          "count": 0,
+          "amount_cents": 0
+        },
+        "REFUNDED": {
+          "count": 3896,
+          "amount_cents": 9954726
+        },
+        "REJECTED": {
+          "count": 0,
+          "amount_cents": 0
+        }
+      },
+      "inbound": {
+        "ACCEPTED": {
+          "count": 0,
+          "amount_cents": 0
+        },
+        "COMPLETED": {
+          "count": 220390,
+          "amount_cents": 564411660
+        },
+        "REJECTED": {
+          "count": 3647,
+          "amount_cents": 9362473
+        }
+      },
+      "outbox_pending": 0
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+ Container urubu-opa-1  Running
+ Container urubu-keycloak-1  Running
+ Container urubu-toxiproxy-1  Running
+ Container urubu-pg-psp-c-1  Running
+ Container urubu-pg-dict-1  Running
+ Container urubu-redis-1  Running
+ Container urubu-redpanda-1  Running
+ Container urubu-pg-psp-a-1  Running
+ Container urubu-pg-psp-b-1  Running
+ Container urubu-dict-1  Running
+ Container urubu-psp-b-1  Running
+ Container urubu-psp-a-1  Running
+ Container urubu-psp-c-1  Running
+ Container urubu-gateway-1  Running
+ Container urubu-certgen-1  Starting
+ Container urubu-certgen-1  Started
+ Container urubu-certgen-1  Waiting
+ Container urubu-pg-dict-1  Waiting
+ Container urubu-redis-1  Waiting
+ Container urubu-certgen-1  Exited
+ Container urubu-redis-1  Healthy
+ Container urubu-pg-dict-1  Healthy
+ Container urubu-redpanda-1  Waiting
+ Container urubu-certgen-1  Waiting
+ Container urubu-pg-psp-a-1  Waiting
+ Container urubu-certgen-1  Waiting
+ Container urubu-pg-psp-c-1  Waiting
+ Container urubu-redpanda-1  Waiting
+ Container urubu-redpanda-1  Waiting
+ Container urubu-certgen-1  Waiting
+ Container urubu-pg-psp-b-1  Waiting
+ Container urubu-redpanda-1  Healthy
+ Container urubu-pg-psp-b-1  Healthy
+ Container urubu-pg-psp-a-1  Healthy
+ Container urubu-redpanda-1  Healthy
+ Container urubu-certgen-1  Exited
+ Container urubu-pg-psp-c-1  Healthy
+ Container urubu-certgen-1  Exited
+ Container urubu-certgen-1  Exited
+ Container urubu-redpanda-1  Healthy
+ Container urubu-keycloak-1  Waiting
+ Container urubu-psp-a-1  Waiting
+ Container urubu-psp-b-1  Waiting
+ Container urubu-psp-c-1  Waiting
+ Container urubu-certgen-1  Waiting
+ Container urubu-certgen-1  Exited
+ Container urubu-psp-c-1  Healthy
+ Container urubu-psp-a-1  Healthy
+ Container urubu-keycloak-1  Healthy
+ Container urubu-psp-b-1  Healthy
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+     execution: local
+        script: /scripts/pix.js
+        output: -
+     scenarios: (100.00%) 1 scenario, 1000 max VUs, 10m30s max duration (incl. graceful stop):
+              * payments: 300.00 iterations/s for 10m0s (maxVUs: 200-1000, gracefulStop: 30s)
+time="2026-10-09T03:01:31Z" level=warning msg="create_payment: status 504: {\"error\":{\"code\":\"UNAVAILABLE\",\"message\":\"service unavailable\"}}\n" source=console
+time="2026-10-09T03:01:31Z" level=warning msg="create_payment: status 504: {\"error\":{\"code\":\"UNAVAILABLE\",\"message\":\"service unavailable\"}}\n" source=console
+time="2026-10-09T03:01:31Z" level=warning msg="create_payment: status 504: {\"error\":{\"code\":\"UNAVAILABLE\",\"message\":\"service unavailable\"}}\n" source=console
+========== Urubu do Pix: teste de carga do critério C3 ==========
+Alvo: 300 pagamentos/s por 10m | gateway http://gateway:8080
+Iterações concluídas: 179362 | descartadas: 639 (0.35%)
+Pagamentos (POST /v1/payments):
+  aceitos (202)              : 179346
+  rejeitados pelo negócio    : 13 (422, resposta válida)
+  erros                      : 3
+  payments_ok_rate           : 100.00% (limite > 99%)
+  http_req_failed            : 0.00% (limite < 1%)
+  create_payment p(99)       : 2193.5 ms (limite < 500 ms)
+  create_payment med / p(95) : 7.7 ms / 940.3 ms
+Observado pelo cliente (amostra de 1.00% das iterações, pix_e2e_observed):
+  com estado final: 1649 | sem estado final em 10 s: 144
+  med / p(90) / p(99)        : 215.0 ms / 7137.0 ms / 9463.4 ms
+Fim a fim no servidor (Prometheus, pix_e2e_latency_seconds, janela 10m):
+  p99: 27.372 s
+Thresholds: FALHARAM: http_req_duration{name:create_payment} [p(99)<500]
+C3 (p99 fim a fim <= 2 s a 300/s): NÃO PASSOU
+  p99 do servidor 27.372 s (<= 2 s): acima
+  taxa sustentada 99.65% (>= 99%): ok
+time="2026-10-09T03:04:50Z" level=error msg="thresholds on metrics 'http_req_duration{name:create_payment}' have been crossed"
