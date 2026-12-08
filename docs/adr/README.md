@@ -21,6 +21,8 @@ A decisão de um ADR aceito não é reescrita. Se a decisão mudar, um ADR novo 
 | [0013](0013-estrategia-de-testes.md) | Testes com Testcontainers, e2e e caos em Go, Toxiproxy e k6 | Aceito | 2026-10-08 | Giancarlo Silveira Cavalcante |
 | [0014](0014-autoscaling-horizontal.md) | Autoscaling horizontal: HPA por CPU e KEDA pelo atraso do Kafka | Aceito | 2026-10-11 | Deivison Costa |
 
+A escolha da linguagem (Go) e do PostgreSQL com um banco por serviço, que no protótipo eram ADRs próprios, está justificada no [stack.md](../arquitetura/stack.md#go).
+
 ## Modelo
 
 ```markdown
