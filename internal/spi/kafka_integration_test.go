@@ -146,7 +146,11 @@ func TestRunEndToEndWithRedpanda(t *testing.T) {
 	t.Setenv("DATABASE_URL", dbtest.URL(t))
 	t.Setenv("KAFKA_BROKERS", strings.Join(brokers, ","))
 	t.Setenv("SPI_INITIAL_RESERVES", "00000001:50000000,00000002:50000000,00000003:50000000")
-	t.Setenv("SPI_ACCEPT_TIMEOUT", "3s")
+	// O prazo padrão (10 s), não um curto: os caminhos de aceite e de recusa
+	// precisam responder dentro dele, e num runner de CI lento 3 s não bastaram
+	// (o SPI devolveu a ordem feliz por prazo esgotado). O cenário de prazo
+	// espera os 10 s inteiros.
+	t.Setenv("SPI_ACCEPT_TIMEOUT", "10s")
 	t.Setenv("SPI_SWEEP_INTERVAL", "100ms")
 
 	addr := freeAddr(t)
