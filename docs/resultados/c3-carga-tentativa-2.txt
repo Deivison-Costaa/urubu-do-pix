@@ -1,0 +1,94 @@
+ Container urubu-redis-1  Running
+ Container urubu-redpanda-1  Running
+ Container urubu-opa-1  Running
+ Container urubu-pg-psp-b-1  Running
+ Container urubu-pg-psp-a-1  Running
+ Container urubu-keycloak-1  Running
+ Container urubu-pg-psp-c-1  Running
+ Container urubu-pg-dict-1  Running
+ Container urubu-certgen-1  Recreate
+ Container urubu-toxiproxy-1  Running
+ Container urubu-certgen-1  Recreated
+ Container urubu-dict-1  Recreate
+ Container urubu-dict-1  Recreated
+ Container urubu-psp-b-1  Recreate
+ Container urubu-psp-a-1  Recreate
+ Container urubu-psp-c-1  Recreate
+ Container urubu-psp-b-1  Recreated
+ Container urubu-psp-c-1  Recreated
+ Container urubu-psp-a-1  Recreated
+ Container urubu-gateway-1  Running
+ Container urubu-certgen-1  Starting
+ Container urubu-certgen-1  Started
+ Container urubu-pg-dict-1  Waiting
+ Container urubu-redis-1  Waiting
+ Container urubu-certgen-1  Waiting
+ Container urubu-redis-1  Healthy
+ Container urubu-pg-dict-1  Healthy
+ Container urubu-certgen-1  Exited
+ Container urubu-dict-1  Starting
+ Container urubu-dict-1  Started
+ Container urubu-certgen-1  Waiting
+ Container urubu-certgen-1  Waiting
+ Container urubu-pg-psp-b-1  Waiting
+ Container urubu-pg-psp-c-1  Waiting
+ Container urubu-redpanda-1  Waiting
+ Container urubu-redpanda-1  Waiting
+ Container urubu-certgen-1  Waiting
+ Container urubu-pg-psp-a-1  Waiting
+ Container urubu-redpanda-1  Waiting
+ Container urubu-certgen-1  Exited
+ Container urubu-pg-psp-c-1  Healthy
+ Container urubu-certgen-1  Exited
+ Container urubu-pg-psp-a-1  Healthy
+ Container urubu-certgen-1  Exited
+ Container urubu-redpanda-1  Healthy
+ Container urubu-psp-c-1  Starting
+ Container urubu-redpanda-1  Healthy
+ Container urubu-psp-a-1  Starting
+ Container urubu-redpanda-1  Healthy
+ Container urubu-pg-psp-b-1  Healthy
+ Container urubu-psp-b-1  Starting
+ Container urubu-psp-a-1  Started
+ Container urubu-psp-b-1  Started
+ Container urubu-psp-c-1  Started
+ Container urubu-keycloak-1  Waiting
+ Container urubu-psp-a-1  Waiting
+ Container urubu-psp-b-1  Waiting
+ Container urubu-psp-c-1  Waiting
+ Container urubu-certgen-1  Waiting
+ Container urubu-keycloak-1  Healthy
+ Container urubu-certgen-1  Exited
+ Container urubu-psp-a-1  Healthy
+ Container urubu-psp-b-1  Healthy
+ Container urubu-psp-c-1  Healthy
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+     execution: local
+        script: /scripts/pix.js
+        output: -
+     scenarios: (100.00%) 1 scenario, 1000 max VUs, 10m30s max duration (incl. graceful stop):
+              * payments: 300.00 iterations/s for 10m0s (maxVUs: 200-1000, gracefulStop: 30s)
+========== Urubu do Pix: teste de carga do critério C3 ==========
+Alvo: 300 pagamentos/s por 10m | gateway http://gateway:8080
+Iterações concluídas: 180001 | descartadas: 0 (0.00%)
+Pagamentos (POST /v1/payments):
+  aceitos (202)              : 180001
+  rejeitados pelo negócio    : 0 (422, resposta válida)
+  erros                      : 0
+  payments_ok_rate           : 100.00% (limite > 99%)
+  http_req_failed            : 0.00% (limite < 1%)
+  create_payment p(99)       : 45.7 ms (limite < 500 ms)
+  create_payment med / p(95) : 6.5 ms / 8.8 ms
+Observado pelo cliente (amostra de 1.00% das iterações, pix_e2e_observed):
+  com estado final: 1850 | sem estado final em 10 s: 0
+  med / p(90) / p(99)        : 211.0 ms / 213.0 ms / 232.0 ms
+Fim a fim no servidor (Prometheus, pix_e2e_latency_seconds, janela 10m):
+  p99: 0.234 s
+Thresholds: todos OK
+C3 (p99 fim a fim <= 2 s a 300/s): PASSOU
+  p99 do servidor 0.234 s (<= 2 s): ok
+  taxa sustentada 100.00% (>= 99%): ok

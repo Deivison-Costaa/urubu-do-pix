@@ -1,0 +1,76 @@
+# Gerador de carga contínuo do canary: ~50 req/s em POST /v1/score do Service do
+# antifraude, com mTLS (certificado cliente psp-a). Código em tests/canary/loadgen.
+#
+# O log (uma linha JSON a cada 5s) traz a contagem por código de status e por
+# model_version devolvido, o que mostra de fora para qual versão a carga foi:
+#
+#   kubectl -n urubu logs deploy/loadgen --tail=5
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loadgen
+  namespace: urubu
+  labels:
+    app: loadgen
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: loadgen
+  template:
+    metadata:
+      labels:
+        app: loadgen
+    spec:
+      terminationGracePeriodSeconds: 10
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: loadgen
+          # Construída por deploy/k8s/setup.sh e carregada no kind.
+          image: urubu-canary-loadgen:dev
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: TARGET_URL
+              value: https://antifraude:8443/v1/score
+            # O certificado do antifraude tem o nome "antifraude" (certgen), que
+            # é também o nome do Service, mas fixamos o SNI como o PSP faz.
+            - name: TLS_SERVER_NAME
+              value: antifraude
+            - name: RATE
+              value: "50"
+            - name: REPORT_INTERVAL
+              value: 5s
+            - name: TLS_CA_FILE
+              value: /tls/ca.crt
+            - name: TLS_CERT_FILE
+              value: /tls/tls.crt
+            - name: TLS_KEY_FILE
+              value: /tls/tls.key
+          resources:
+            requests:
+              cpu: 100m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tls
+              mountPath: /tls
+              readOnly: true
+      volumes:
+        - name: tls
+          secret:
+            # Criado por deploy/k8s/setup.sh com o certificado psp-a do certgen.
+            secretName: loadgen-tls
+            defaultMode: 0440

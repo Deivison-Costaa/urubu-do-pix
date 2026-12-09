@@ -1,0 +1,190 @@
+{
+  "taken_at": "2026-10-11T01:16:49.988815231Z",
+  "quiescent": true,
+  "ok": true,
+  "invariants": [
+    {
+      "name": "spi_conservation",
+      "ok": true,
+      "detail": "reserves=1500000000 held=0 initial=1500000000"
+    },
+    {
+      "name": "no_duplicate_settlement",
+      "ok": true,
+      "detail": "duplicate_settlements=0"
+    },
+    {
+      "name": "psp_ledger_matches_balance",
+      "ok": true,
+      "detail": "00000001 ledger=499594917 customers=499594917; 00000002 ledger=500016314 customers=500016314; 00000003 ledger=500388769 customers=500388769"
+    },
+    {
+      "name": "global_conservation",
+      "ok": true,
+      "detail": "customers=1500000000 initial=1500000000 (00000001=499594917 00000002=500016314 00000003=500388769)"
+    },
+    {
+      "name": "psp_backing",
+      "ok": true,
+      "detail": "00000001 reserve=499594917 customers=499594917; 00000002 reserve=500016314 customers=500016314; 00000003 reserve=500388769 customers=500388769"
+    },
+    {
+      "name": "all_final",
+      "ok": true,
+      "detail": "no intermediate states: spi awaiting_accept=0 held=0 outbox_pending=0; psps pending=0 accepted=0 outbox_pending=0"
+    },
+    {
+      "name": "cross_reconciliation",
+      "ok": true,
+      "detail": "transfers=126536 out=126536 in=126536 internal_ignored=22023"
+    }
+  ],
+  "spi": {
+    "taken_at": "2026-10-11T01:16:49.738571237Z",
+    "initial_total_cents": 1500000000,
+    "reserves": {
+      "00000001": 499594917,
+      "00000002": 500016314,
+      "00000003": 500388769
+    },
+    "held_cents": 0,
+    "transfers": {
+      "AWAITING_ACCEPT": {
+        "count": 0,
+        "amount_cents": 0
+      },
+      "REJECTED": {
+        "count": 0,
+        "amount_cents": 0
+      },
+      "SETTLED": {
+        "count": 126536,
+        "amount_cents": 322706444
+      }
+    },
+    "duplicate_settlements": 0,
+    "outbox_pending": 0
+  },
+  "psps": [
+    {
+      "ispb": "00000001",
+      "taken_at": "2026-10-11T01:16:49.738372374Z",
+      "accounts_count": 500,
+      "customer_balance_cents": 499594917,
+      "ledger_balance_cents": 499594917,
+      "outbound": {
+        "COMPLETED": {
+          "count": 49658,
+          "amount_cents": 127205438
+        },
+        "PENDING": {
+          "count": 0,
+          "amount_cents": 0
+        },
+        "REFUNDED": {
+          "count": 0,
+          "amount_cents": 0
+        },
+        "REJECTED": {
+          "count": 0,
+          "amount_cents": 0
+        }
+      },
+      "inbound": {
+        "ACCEPTED": {
+          "count": 0,
+          "amount_cents": 0
+        },
+        "COMPLETED": {
+          "count": 42319,
+          "amount_cents": 107551967
+        },
+        "REJECTED": {
+          "count": 0,
+          "amount_cents": 0
+        }
+      },
+      "outbox_pending": 0
+    },
+    {
+      "ispb": "00000002",
+      "taken_at": "2026-10-11T01:16:49.738394482Z",
+      "accounts_count": 500,
+      "customer_balance_cents": 500016314,
+      "ledger_balance_cents": 500016314,
+      "outbound": {
+        "COMPLETED": {
+          "count": 49551,
+          "amount_cents": 126115206
+        },
+        "PENDING": {
+          "count": 0,
+          "amount_cents": 0
+        },
+        "REFUNDED": {
+          "count": 0,
+          "amount_cents": 0
+        },
+        "REJECTED": {
+          "count": 0,
+          "amount_cents": 0
+        }
+      },
+      "inbound": {
+        "ACCEPTED": {
+          "count": 0,
+          "amount_cents": 0
+        },
+        "COMPLETED": {
+          "count": 42072,
+          "amount_cents": 107504718
+        },
+        "REJECTED": {
+          "count": 0,
+          "amount_cents": 0
+        }
+      },
+      "outbox_pending": 0
+    },
+    {
+      "ispb": "00000003",
+      "taken_at": "2026-10-11T01:16:49.738279432Z",
+      "accounts_count": 500,
+      "customer_balance_cents": 500388769,
+      "ledger_balance_cents": 500388769,
+      "outbound": {
+        "COMPLETED": {
+          "count": 49350,
+          "amount_cents": 126052583
+        },
+        "PENDING": {
+          "count": 0,
+          "amount_cents": 0
+        },
+        "REFUNDED": {
+          "count": 0,
+          "amount_cents": 0
+        },
+        "REJECTED": {
+          "count": 0,
+          "amount_cents": 0
+        }
+      },
+      "inbound": {
+        "ACCEPTED": {
+          "count": 0,
+          "amount_cents": 0
+        },
+        "COMPLETED": {
+          "count": 42145,
+          "amount_cents": 107649759
+        },
+        "REJECTED": {
+          "count": 0,
+          "amount_cents": 0
+        }
+      },
+      "outbox_pending": 0
+    }
+  ]
+}

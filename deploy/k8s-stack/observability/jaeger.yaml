@@ -1,0 +1,47 @@
+# Jaeger v2.22.0 leve: armazenamento em memória (config padrão da imagem), com
+# GOMEMLIMIT abaixo do limite do contêiner para o GC segurar o consumo. O Envoy
+# amostra 10% dos traces, então o volume é pequeno.
+apiVersion: v1
+kind: Service
+metadata:
+  name: jaeger
+  labels: { app: jaeger, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  selector: { app: jaeger }
+  ports:
+    - { name: ui, port: 16686, targetPort: ui }
+    - { name: otlp-grpc, port: 4317, targetPort: otlp-grpc }
+    - { name: otlp-http, port: 4318, targetPort: otlp-http }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jaeger
+  labels: { app: jaeger, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: jaeger }
+  template:
+    metadata:
+      labels: { app: jaeger, app.kubernetes.io/part-of: urubu-do-pix }
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: jaeger
+          image: jaegertracing/jaeger:2.22.0
+          env:
+            - { name: GOMEMLIMIT, value: 300MiB }
+          ports:
+            - { name: ui, containerPort: 16686 }
+            - { name: otlp-grpc, containerPort: 4317 }
+            - { name: otlp-http, containerPort: 4318 }
+          readinessProbe:
+            httpGet: { path: /, port: ui }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /, port: ui }
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: "1", memory: 384Mi }

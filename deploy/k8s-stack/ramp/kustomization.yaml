@@ -1,0 +1,16 @@
+# Job k6 da rampa (tests/load/ramp.js); aplicado por deploy/k8s-stack/ramp.sh.
+# O ConfigMap k6-scripts é o mesmo do load.sh (nome fixo), com todos os scripts.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: pix
+resources:
+  - k6-ramp-job.yaml
+configMapGenerator:
+  - name: k6-scripts
+    options:
+      disableNameSuffixHash: true
+    files:
+      - lib.js=../../../tests/load/lib.js
+      - pix.js=../../../tests/load/pix.js
+      - smoke.js=../../../tests/load/smoke.js
+      - ramp.js=../../../tests/load/ramp.js

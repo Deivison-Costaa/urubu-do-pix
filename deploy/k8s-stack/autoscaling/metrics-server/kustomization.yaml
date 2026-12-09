@@ -1,0 +1,19 @@
+# metrics-server v0.9.0 (manifesto oficial em ../vendor) ajustado ao kind:
+# --kubelet-insecure-tls (o kubelet do kind usa certificado autoassinado) e resolução de 10 s.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../vendor/metrics-server-v0.9.0.yaml
+patches:
+  - target: { kind: Deployment, name: metrics-server }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --kubelet-insecure-tls
+      # A resolução precisa ser maior que o timeout de requisição ao kubelet (padrão 10 s).
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --kubelet-request-timeout=5s
+      - op: replace
+        path: /spec/template/spec/containers/0/args/4
+        value: --metric-resolution=10s

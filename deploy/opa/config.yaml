@@ -1,0 +1,16 @@
+# Configuração do OPA com o plugin de autorização externa do Envoy (ext_authz gRPC).
+#
+# Execução (ver deploy/gateway/README.md):
+#   opa run --server --addr=:8181 --config-file=/config/config.yaml /policy/authz.rego
+plugins:
+  envoy_ext_authz_grpc:
+    addr: ":9191"
+    # Regra consultada a cada requisição. Devolve um objeto {allowed, http_status,
+    # body, headers}; em caso de falha inesperada o valor padrão é false (nega).
+    path: envoy/authz/allow
+    dry-run: false
+    enable-reflection: false
+
+# Decision logs no console desligados: geram barulho e custo sob carga.
+decision_logs:
+  console: false

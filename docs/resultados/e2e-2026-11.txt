@@ -1,0 +1,118 @@
+# Urubu do Pix, Projeto 03: Testes ponta a ponta (C1, C2, C6)
+# Commit: 9bd1ded da branch p03/alvo
+# Data: 30/11/2026, das 21:13 às 21:14 (UTC-3)
+# Comando: make e2e (go test -tags e2e -v)
+# Máquina: AMD Ryzen 9 9900X, 32 GB de RAM, SSD NVMe; Windows 11 Pro com Docker Desktop 29.1.3 (WSL2, VM com 24 CPUs e 15,2 GiB) e Docker Compose 2.40.3.
+# Ambiente: o Compose do repositório, com GATEWAY_PORTA=18080; oito containers de outros projetos estavam no ar durante a medição.
+
+GATEWAY_URL=http://localhost:18080 	KEYCLOAK_URL=http://localhost:8180 	KAFKA_BROKERS=localhost:19092 	TOXIPROXY_URL=http://localhost:8474 	PSP_A_API_URL=https://localhost:18441 	PSP_B_API_URL=https://localhost:18442 	PSP_C_API_URL=https://localhost:18443 	SPI_API_URL=https://localhost:18444 	DICT_API_URL=https://localhost:18445 	ANTIFRAUDE_API_URL=https://localhost:18446 	AUDITOR_API_URL=https://localhost:18447 	PSP_A_OPS_URL=http://localhost:9101 	PSP_B_OPS_URL=http://localhost:9102 	PSP_C_OPS_URL=http://localhost:9103 	SPI_OPS_URL=http://localhost:9104 	DICT_OPS_URL=http://localhost:9105 	ANTIFRAUDE_OPS_URL=http://localhost:9106 	AUDITOR_OPS_URL=http://localhost:9107 go test -v -tags e2e -count=1 -timeout 20m ./tests/e2e/...
+=== RUN   TestAuditorReport
+    auditor_test.go:24: relatório quiescente após 3.252s
+        auditor report taken_at=2026-12-01T00:13:38Z quiescent=true ok=true
+          [ OK ] spi_conservation             reserves=150000000 held=0 initial=150000000
+          [ OK ] no_duplicate_settlement      duplicate_settlements=0
+          [ OK ] psp_ledger_matches_balance   00000001 ledger=44852665 customers=44852665; 00000002 ledger=54357994 customers=54357994; 00000003 ledger=50789341 customers=50789341
+          [ OK ] global_conservation          customers=150000000 initial=150000000 (00000001=44852665 00000002=54357994 00000003=50789341)
+          [ OK ] psp_backing                  00000001 reserve=44852665 customers=44852665; 00000002 reserve=54357994 customers=54357994; 00000003 reserve=50789341 customers=50789341
+          [ OK ] all_final                    no intermediate states: spi awaiting_accept=0 held=0 outbox_pending=0; psps pending=0 accepted=0 outbox_pending=0
+          [ OK ] cross_reconciliation         transfers=515028 out=515076 in=515028 internal_ignored=89988
+          spi: initial_total=150000000 held=0 duplicate_settlements=0 outbox_pending=0 reserves={00000001=44852665 00000002=54357994 00000003=50789341} transfers={AWAITING_ACCEPT=0/0c REJECTED=11228/28644321c SETTLED=503800/1289501321c}
+          psp 00000001: customers=44852665 ledger=44852665 accounts=50 outbox_pending=0 outbound={COMPLETED=199321/512936393c PENDING=0/0c REFUNDED=3790/9693473c REJECTED=54/2067178c} inbound={ACCEPTED=0/0c COMPLETED=167889/429088227c REJECTED=3608/9166889c}
+          psp 00000002: customers=54357994 ledger=54357994 accounts=50 outbox_pending=0 outbound={COMPLETED=196921/502603694c PENDING=0/0c REFUNDED=3606/9150416c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=168153/431084157c REJECTED=3997/10179205c}
+          psp 00000003: customers=50789341 ledger=50789341 accounts=50 outbox_pending=0 outbound={COMPLETED=197540/504908398c PENDING=0/0c REFUNDED=3832/9800432c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=167758/429328937c REJECTED=3623/9298227c}
+    auditor_test.go:78: auditor OK (quiescent)
+        auditor report taken_at=2026-12-01T00:13:38Z quiescent=true ok=true
+          [ OK ] spi_conservation             reserves=150000000 held=0 initial=150000000
+          [ OK ] no_duplicate_settlement      duplicate_settlements=0
+          [ OK ] psp_ledger_matches_balance   00000001 ledger=44852665 customers=44852665; 00000002 ledger=54357994 customers=54357994; 00000003 ledger=50789341 customers=50789341
+          [ OK ] global_conservation          customers=150000000 initial=150000000 (00000001=44852665 00000002=54357994 00000003=50789341)
+          [ OK ] psp_backing                  00000001 reserve=44852665 customers=44852665; 00000002 reserve=54357994 customers=54357994; 00000003 reserve=50789341 customers=50789341
+          [ OK ] all_final                    no intermediate states: spi awaiting_accept=0 held=0 outbox_pending=0; psps pending=0 accepted=0 outbox_pending=0
+          [ OK ] cross_reconciliation         transfers=515028 out=515076 in=515028 internal_ignored=89988
+          spi: initial_total=150000000 held=0 duplicate_settlements=0 outbox_pending=0 reserves={00000001=44852665 00000002=54357994 00000003=50789341} transfers={AWAITING_ACCEPT=0/0c REJECTED=11228/28644321c SETTLED=503800/1289501321c}
+          psp 00000001: customers=44852665 ledger=44852665 accounts=50 outbox_pending=0 outbound={COMPLETED=199321/512936393c PENDING=0/0c REFUNDED=3790/9693473c REJECTED=54/2067178c} inbound={ACCEPTED=0/0c COMPLETED=167889/429088227c REJECTED=3608/9166889c}
+          psp 00000002: customers=54357994 ledger=54357994 accounts=50 outbox_pending=0 outbound={COMPLETED=196921/502603694c PENDING=0/0c REFUNDED=3606/9150416c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=168153/431084157c REJECTED=3997/10179205c}
+          psp 00000003: customers=50789341 ledger=50789341 accounts=50 outbox_pending=0 outbound={COMPLETED=197540/504908398c PENDING=0/0c REFUNDED=3832/9800432c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=167758/429328937c REJECTED=3623/9298227c}
+--- PASS: TestAuditorReport (3.47s)
+=== RUN   TestC2IdempotentSettlement
+    idempotency_test.go:146: publicados 10000 reenvios de E00000001202612010013G2ZVBXZYKZM (5000 com o mesmo message_id, 5000 com ids novos)
+    idempotency_test.go:154: publicados 2000 reenvios de E00000001202612010013LQ6UJ2ND2TN logo após o 202 (corrida com o original)
+    idempotency_test.go:157: SPI consumiu 12002 registros de pix.orders (publicados por este teste: 12000)
+    idempotency_test.go:165: auditor quiescente após 3.27s
+    idempotency_test.go:219: spi_duplicate_orders_total aumentou 6002
+    idempotency_test.go:224: registros de pix.orders enviados à DLQ pelo SPI durante o teste: 0
+    idempotency_test.go:227: auditor OK (quiescent)
+        auditor report taken_at=2026-12-01T00:13:53Z quiescent=true ok=true
+          [ OK ] spi_conservation             reserves=150000000 held=0 initial=150000000
+          [ OK ] no_duplicate_settlement      duplicate_settlements=0
+          [ OK ] psp_ledger_matches_balance   00000001 ledger=44848415 customers=44848415; 00000002 ledger=54362244 customers=54362244; 00000003 ledger=50789341 customers=50789341
+          [ OK ] global_conservation          customers=150000000 initial=150000000 (00000001=44848415 00000002=54362244 00000003=50789341)
+          [ OK ] psp_backing                  00000001 reserve=44848415 customers=44848415; 00000002 reserve=54362244 customers=54362244; 00000003 reserve=50789341 customers=50789341
+          [ OK ] all_final                    no intermediate states: spi awaiting_accept=0 held=0 outbox_pending=0; psps pending=0 accepted=0 outbox_pending=0
+          [ OK ] cross_reconciliation         transfers=515030 out=515078 in=515030 internal_ignored=89988
+          spi: initial_total=150000000 held=0 duplicate_settlements=0 outbox_pending=0 reserves={00000001=44848415 00000002=54362244 00000003=50789341} transfers={AWAITING_ACCEPT=0/0c REJECTED=11228/28644321c SETTLED=503802/1289505571c}
+          psp 00000001: customers=44848415 ledger=44848415 accounts=50 outbox_pending=0 outbound={COMPLETED=199323/512940643c PENDING=0/0c REFUNDED=3790/9693473c REJECTED=54/2067178c} inbound={ACCEPTED=0/0c COMPLETED=167889/429088227c REJECTED=3608/9166889c}
+          psp 00000002: customers=54362244 ledger=54362244 accounts=50 outbox_pending=0 outbound={COMPLETED=196921/502603694c PENDING=0/0c REFUNDED=3606/9150416c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=168155/431088407c REJECTED=3997/10179205c}
+          psp 00000003: customers=50789341 ledger=50789341 accounts=50 outbox_pending=0 outbound={COMPLETED=197540/504908398c PENDING=0/0c REFUNDED=3832/9800432c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=167758/429328937c REJECTED=3623/9298227c}
+--- PASS: TestC2IdempotentSettlement (18.95s)
+=== RUN   TestCrossPSPPayment
+--- PASS: TestCrossPSPPayment (0.28s)
+=== RUN   TestInternalTransfer
+--- PASS: TestInternalTransfer (0.07s)
+=== RUN   TestIdempotencyKey
+=== RUN   TestIdempotencyKey/concurrent
+--- PASS: TestIdempotencyKey (0.52s)
+    --- PASS: TestIdempotencyKey/concurrent (0.23s)
+=== RUN   TestInsufficientFunds
+--- PASS: TestInsufficientFunds (2.05s)
+=== RUN   TestFraudSuspected
+--- PASS: TestFraudSuspected (1.54s)
+=== RUN   TestKeyNotFound
+--- PASS: TestKeyNotFound (1.54s)
+=== RUN   TestMissingIdempotencyKey
+--- PASS: TestMissingIdempotencyKey (1.51s)
+=== RUN   TestMeReturnsOwnAccount
+--- PASS: TestMeReturnsOwnAccount (0.09s)
+=== RUN   TestC6GatewaySecurity
+    security_gateway_test.go:101: C6 gateway: 19/19 chamadas inválidas recusadas (100%)
+=== RUN   TestC6GatewaySecurity/forged_X-User_is_ignored
+=== RUN   TestC6GatewaySecurity/forged_X-User_cannot_pay_as_someone_else
+=== RUN   TestC6GatewaySecurity/valid_token_still_works
+--- PASS: TestC6GatewaySecurity (0.25s)
+    --- PASS: TestC6GatewaySecurity/forged_X-User_is_ignored (0.00s)
+    --- PASS: TestC6GatewaySecurity/forged_X-User_cannot_pay_as_someone_else (0.22s)
+    --- PASS: TestC6GatewaySecurity/valid_token_still_works (0.00s)
+=== RUN   TestC6MTLSDirect
+=== RUN   TestC6MTLSDirect/handshake
+    security_mtls_test.go:114: sem certificado -> psp-a: recusado (Get "https://localhost:18441/internal/v1/audit/snapshot": remote error: tls: certificate required)
+    security_mtls_test.go:114: sem certificado -> psp-b: recusado (Get "https://localhost:18442/internal/v1/audit/snapshot": remote error: tls: certificate required)
+    security_mtls_test.go:114: sem certificado -> psp-c: recusado (Get "https://localhost:18443/internal/v1/audit/snapshot": remote error: tls: certificate required)
+    security_mtls_test.go:114: sem certificado -> spi: recusado (Get "https://localhost:18444/internal/v1/audit/snapshot": remote error: tls: certificate required)
+    security_mtls_test.go:114: sem certificado -> dict: recusado (Get "https://localhost:18445/v1/keys/cliente-a-001@urubu.pix": remote error: tls: certificate required)
+    security_mtls_test.go:114: sem certificado -> antifraude: recusado (Post "https://localhost:18446/v1/score": remote error: tls: certificate required)
+    security_mtls_test.go:114: sem certificado -> auditor: recusado (Get "https://localhost:18447/v1/report": remote error: tls: certificate required)
+=== RUN   TestC6MTLSDirect/authorization
+=== NAME  TestC6MTLSDirect
+    security_mtls_test.go:172: C6 mTLS: 31/31 chamadas indevidas recusadas (100%)
+--- PASS: TestC6MTLSDirect (3.59s)
+    --- PASS: TestC6MTLSDirect/handshake (0.06s)
+    --- PASS: TestC6MTLSDirect/authorization (0.04s)
+=== RUN   TestC6DictScanProtection
+    security_mtls_test.go:227: varredura bloqueada na tentativa 6 (após 5 respostas 404); Retry-After="1"
+--- PASS: TestC6DictScanProtection (0.02s)
+PASS
+
+AUDITORIA FINAL (C1) OK após 3.617s
+auditor report taken_at=2026-12-01T00:14:12Z quiescent=true ok=true
+  [ OK ] spi_conservation             reserves=150000000 held=0 initial=150000000
+  [ OK ] no_duplicate_settlement      duplicate_settlements=0
+  [ OK ] psp_ledger_matches_balance   00000001 ledger=44842081 customers=44842081; 00000002 ledger=54368578 customers=54368578; 00000003 ledger=50789341 customers=50789341
+  [ OK ] global_conservation          customers=150000000 initial=150000000 (00000001=44842081 00000002=54368578 00000003=50789341)
+  [ OK ] psp_backing                  00000001 reserve=44842081 customers=44842081; 00000002 reserve=54368578 customers=54368578; 00000003 reserve=50789341 customers=50789341
+  [ OK ] all_final                    no intermediate states: spi awaiting_accept=0 held=0 outbox_pending=0; psps pending=0 accepted=0 outbox_pending=0
+  [ OK ] cross_reconciliation         transfers=515036 out=515087 in=515036 internal_ignored=89991
+  spi: initial_total=150000000 held=0 duplicate_settlements=0 outbox_pending=0 reserves={00000001=44842081 00000002=54368578 00000003=50789341} transfers={AWAITING_ACCEPT=0/0c REJECTED=11228/28644321c SETTLED=503808/1289521905c}
+  psp 00000001: customers=44842081 ledger=44842081 accounts=50 outbox_pending=0 outbound={COMPLETED=199331/513019488c PENDING=0/0c REFUNDED=3790/9693473c REJECTED=57/2139845c} inbound={ACCEPTED=0/0c COMPLETED=167890/429093227c REJECTED=3608/9166889c}
+  psp 00000002: customers=54368578 ledger=54368578 accounts=50 outbox_pending=0 outbound={COMPLETED=196922/502608694c PENDING=0/0c REFUNDED=3606/9150416c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=168160/431099741c REJECTED=3997/10179205c}
+  psp 00000003: customers=50789341 ledger=50789341 accounts=50 outbox_pending=0 outbound={COMPLETED=197540/504908398c PENDING=0/0c REFUNDED=3832/9800432c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=167758/429328937c REJECTED=3623/9298227c}
+ok  	github.com/Deivison-Costaa/urubu-do-pix/tests/e2e	40.942s

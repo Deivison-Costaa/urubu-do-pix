@@ -1,0 +1,6 @@
+# KEDA 2.20.2 (manifesto oficial em ../vendor), namespace keda. Os CRDs são grandes demais para
+# o apply do cliente: instale com `kubectl apply --server-side` (o autoscaling.sh já faz).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../vendor/keda-2.20.2.yaml

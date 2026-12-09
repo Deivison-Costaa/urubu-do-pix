@@ -1,0 +1,243 @@
+# Perfil "scale": o mesmo sistema, dimensionado para o teste de 3.000 pagamentos/s.
+# Aplicado por `PROFILE=scale bash deploy/k8s-stack/setup.sh`. Diferenças em relação à base:
+# 48 partições, 500 contas/usuários por PSP (1.500 no Keycloak), reservas coerentes,
+# max_connections=300, auditor a cada 60 s e requests de CPU calibrados para o HPA.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: pix
+resources:
+  - ../base
+configMapGenerator:
+  - name: keycloak-realm
+    behavior: replace
+    files:
+      - realm-urubu.json=realm-urubu-500.json
+patches:
+  - target: { kind: Deployment, name: psp-a }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: psp-a }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: psp-a
+                env:
+                  - { name: SEED_ACCOUNTS, value: "500" }
+                  - { name: KAFKA_PARTITIONS, value: "48" }
+                  - { name: DB_MAX_CONNS, value: "25" }
+                  - { name: OTEL_SAMPLE_RATIO, value: "0.01" }
+                  # Distribui as chamadas a dict/antifraude entre as réplicas (ver autoscaling.md).
+                  - { name: HTTP_CLIENT_HTTP1_ONLY, value: "true" }
+                  - { name: HTTP_CLIENT_MAX_CONN_AGE, value: 10s }
+                resources:
+                  requests: { cpu: "700m", memory: 96Mi }
+                  limits: { cpu: "1", memory: 256Mi }
+  - target: { kind: Deployment, name: psp-b }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: psp-b }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: psp-b
+                env:
+                  - { name: SEED_ACCOUNTS, value: "500" }
+                  - { name: KAFKA_PARTITIONS, value: "48" }
+                  - { name: DB_MAX_CONNS, value: "25" }
+                  - { name: OTEL_SAMPLE_RATIO, value: "0.01" }
+                  # Distribui as chamadas a dict/antifraude entre as réplicas (ver autoscaling.md).
+                  - { name: HTTP_CLIENT_HTTP1_ONLY, value: "true" }
+                  - { name: HTTP_CLIENT_MAX_CONN_AGE, value: 10s }
+                resources:
+                  requests: { cpu: "700m", memory: 96Mi }
+                  limits: { cpu: "1", memory: 256Mi }
+  - target: { kind: Deployment, name: psp-c }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: psp-c }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: psp-c
+                env:
+                  - { name: SEED_ACCOUNTS, value: "500" }
+                  - { name: KAFKA_PARTITIONS, value: "48" }
+                  - { name: DB_MAX_CONNS, value: "25" }
+                  - { name: OTEL_SAMPLE_RATIO, value: "0.01" }
+                  # Distribui as chamadas a dict/antifraude entre as réplicas (ver autoscaling.md).
+                  - { name: HTTP_CLIENT_HTTP1_ONLY, value: "true" }
+                  - { name: HTTP_CLIENT_MAX_CONN_AGE, value: 10s }
+                resources:
+                  requests: { cpu: "700m", memory: 96Mi }
+                  limits: { cpu: "1", memory: 256Mi }
+  - target: { kind: Deployment, name: spi }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: spi }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: spi
+                env:
+                  - { name: KAFKA_PARTITIONS, value: "48" }
+                  - { name: DB_MAX_CONNS, value: "8" }
+                  - { name: OTEL_SAMPLE_RATIO, value: "0.01" }
+                  # 500 contas x R$ 10.000,00 (1.000.000 centavos) por PSP.
+                  - { name: SPI_INITIAL_RESERVES, value: "00000001:500000000,00000002:500000000,00000003:500000000" }
+                resources:
+                  requests: { cpu: "700m", memory: 96Mi }
+                  limits: { cpu: "1", memory: 256Mi }
+  - target: { kind: Deployment, name: dict }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: dict }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: dict
+                env:
+                  - { name: OTEL_SAMPLE_RATIO, value: "0.01" }
+                resources:
+                  requests: { cpu: "600m", memory: 64Mi }
+                  limits: { cpu: "1", memory: 192Mi }
+  - target: { kind: Deployment, name: antifraude }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: antifraude }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: antifraude
+                env:
+                  - { name: OTEL_SAMPLE_RATIO, value: "0.01" }
+                resources:
+                  requests: { cpu: "300m", memory: 32Mi }
+                  limits: { cpu: "1", memory: 128Mi }
+  - target: { kind: Deployment, name: auditor }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: auditor }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: auditor
+                env:
+                  # Os snapshots varrem tabelas com milhões de linhas: durante a carga, de 60 em 60 s.
+                  - { name: AUDITOR_INTERVAL, value: 60s }
+                  # A conciliação cruzada carrega todas as transferências na memória: com >1 milhão
+                  # o limite de 128Mi (calibrado em repouso) dava OOMKilled; medido: pico ~1,3 GiB com 1,4 milhão de transferências.
+                  - { name: GOMEMLIMIT, value: 2600MiB }
+                resources:
+                  requests: { cpu: 50m, memory: 512Mi }
+                  limits: { cpu: "1", memory: 3Gi }
+  - target: { kind: Deployment, name: gateway }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: gateway }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: envoy
+                resources:
+                  requests: { cpu: "1000m", memory: 128Mi }
+                  limits: { cpu: "2", memory: 256Mi }
+  - target: { kind: Deployment, name: opa }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: opa }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: opa
+                resources:
+                  requests: { cpu: "700m", memory: 64Mi }
+                  limits: { cpu: "1", memory: 192Mi }
+  - target: { kind: Deployment, name: redis }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: redis }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: redis
+                resources:
+                  requests: { cpu: 200m, memory: 32Mi }
+                  limits: { cpu: "1", memory: 128Mi }
+  - target: { kind: Deployment, name: keycloak }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: keycloak }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: keycloak
+                resources:
+                  requests: { cpu: 250m, memory: 768Mi }
+                  limits: { cpu: "2", memory: 1536Mi }
+  # Redpanda com 1 shard (--smp=1) satura em ~1.100 pagamentos/s (700m de 1 CPU a 800/s): 4 shards.
+  - target: { kind: StatefulSet, name: redpanda }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/args
+        value:
+          - redpanda
+          - start
+          - --mode=dev-container
+          - --smp=4
+          - --memory=2G
+          - --reserve-memory=0M
+          - --overprovisioned
+          - --node-id=0
+          - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+          - --advertise-kafka-addr=internal://redpanda.pix.svc.cluster.local:9092,external://localhost:29092
+          - --rpc-addr=0.0.0.0:33145
+          - --advertise-rpc-addr=redpanda:33145
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests: { cpu: "1", memory: 1536Mi }
+          limits: { cpu: "4", memory: 2560Mi }
+  # Bancos: mais conexões (maxReplicas x DB_MAX_CONNS <= 300), checkpoints espaçados e mais CPU/memória.
+  - target: { kind: StatefulSet, name: "pg-.*" }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/args
+        value:
+          - postgres
+          - -c
+          - shared_buffers=256MB
+          - -c
+          - max_connections=300
+          - -c
+          - synchronous_commit=on
+          - -c
+          - max_wal_size=2GB
+          - -c
+          - checkpoint_timeout=15min
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests: { cpu: 500m, memory: 512Mi }
+          limits: { cpu: "4", memory: 1280Mi }

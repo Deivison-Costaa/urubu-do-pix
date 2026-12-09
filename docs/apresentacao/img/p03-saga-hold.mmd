@@ -1,0 +1,17 @@
+sequenceDiagram
+    autonumber
+    participant A as Carcará (pagador)
+    participant S as SPI
+    participant B as Gavião (recebedor)
+    Note over A: debita Ana + outbox
+    A->>S: PaymentOrder
+    Note over S: hold na reserva do Carcará<br/>AWAITING_ACCEPT, prazo 10 s
+    S->>B: CreditRequest
+    Note over B: ACCEPTED, sem crédito
+    B->>S: CreditResponse aceita
+    Note over S: SETTLED: valor vai<br/>para a reserva do Gavião
+    S->>B: SettlementNotice SETTLED
+    Note over B: credita Carla
+    S->>A: SettlementNotice SETTLED
+    Note over A: COMPLETED
+    Note over A,B: recusa ou prazo vencido: REJECTED, hold devolvido, Ana estornada (REFUNDED)

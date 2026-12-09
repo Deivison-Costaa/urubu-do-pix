@@ -1,24 +1,109 @@
+# Configuração do golangci-lint (formato v2).
+# Referência: https://golangci-lint.run/docs/configuration/file/
+#
+# Rodar localmente, na raiz do repositório:
+#   golangci-lint run ./...
+# O mesmo comando roda no job `lint` do GitHub Actions (versão fixada em ci.yml).
+
 version: "2"
+
 run:
   timeout: 5m
+  # Analisa também os *_test.go e os pacotes de teste (tests/e2e, tests/chaos).
+  tests: true
+  # Sem estas tags, o lint não enxerga os arquivos de teste com build tag (Testcontainers,
+  # e2e, caos) e acusaria código "não usado" que na verdade é usado sob a tag.
+  build-tags:
+    - integration
+    - e2e
+    - chaos
+    - canary
+
 linters:
+  # Desliga tudo por padrão e liga só o conjunto abaixo, para a lista não crescer sem revisão.
+  default: none
   enable:
-    - bodyclose
-    - errorlint
-    - gosec
-    - noctx
-    - revive
-    - unconvert
-    - unparam
+    - bodyclose    # corpo de resposta HTTP sem Close
+    - errcheck     # erro ignorado sem intenção explícita
+    - errorlint    # comparação de erro sem errors.Is/As e %w
+    - gosec        # padrões inseguros (ver exclusões abaixo)
+    - govet        # análise padrão do compilador
+    - ineffassign  # atribuição que nunca é lida
+    - noctx        # requisição HTTP sem context (veio do P02)
+    - revive       # estilo idiomático, só o conjunto básico
+    - staticcheck  # bugs e simplificações (inclui gosimple e stylecheck)
+    - unconvert    # conversão de tipo desnecessária (veio do P02)
+    - unparam      # parâmetro ou retorno sempre igual (veio do P02)
+    - unused       # código morto
+    # misspell fica desligado de propósito: os comentários são em pt-BR e o
+    # corretor em inglês marcaria palavras corretas do português.
+
   settings:
+    staticcheck:
+      # Tudo, menos as sugestões de reescrita (QF*): são simplificações de estilo, não bugs.
+      checks:
+        - all
+        - -ST1000
+        - -ST1003
+        - -ST1016
+        - -ST1020
+        - -ST1021
+        - -ST1022
+        - -QF*
+
+    gosec:
+      excludes:
+        # math/rand e math/rand/v2 são usados só para jitter de backoff e sorteio
+        # de hedging. Não são segurança, então crypto/rand seria só custo extra.
+        - G404
+
     revive:
+      # Conjunto explícito e enxuto. Ficam de fora `exported` e `package-comments`:
+      # exigiriam comentário em toda declaração pública, o que hoje geraria
+      # ruído sem ganho de manutenção.
       rules:
-        - name: exported
-          disabled: true
+        - name: blank-imports
+        - name: context-as-argument
+          # Em helpers de teste o idiomático é (t *testing.T, ctx, ...).
+          arguments:
+            - allowTypesBefore: "*testing.T"
+        - name: context-keys-type
+        - name: dot-imports
+        - name: error-naming
+        - name: error-return
+        - name: error-strings
+        - name: errorf
+        - name: if-return
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: range
+        - name: receiver-naming
+        - name: redefines-builtin-id
+        - name: superfluous-else
+        - name: time-naming
+        - name: unexported-return
+        - name: unreachable-code
+        - name: var-declaration
+        - name: var-naming
+
   exclusions:
-    presets: [std-error-handling]
+    generated: lax
+    presets:
+      # Ignora erro de Close/Write em caminhos de limpeza, onde não há o que fazer com ele.
+      - std-error-handling
+      - common-false-positives
     rules:
-      - path: _test\.go
-        linters: [gosec, noctx, unparam]
+      # Testes simulam cenários inseguros de propósito: certificados autoassinados
+      # de laboratório, credenciais fixas, portas e arquivos temporários. Essas
+      # regras de gosec só valem para código de produção.
+      - path: '(_test\.go|^tests/)'
+        linters:
+          - gosec
+          - noctx
+          - unparam
+
+# Formatação conferida pelo lint, como no Projeto 02.
 formatters:
-  enable: [gofmt, goimports]
+  enable:
+    - gofmt
+    - goimports

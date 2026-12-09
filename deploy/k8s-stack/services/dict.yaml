@@ -1,0 +1,112 @@
+# DICT: diretório de chaves Pix, com cache no Redis.
+apiVersion: v1
+kind: Service
+metadata:
+  name: dict
+  labels: { app: dict, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  selector: { app: dict }
+  ports:
+    - { name: api, port: 8443, targetPort: api }
+    - { name: ops, port: 9100, targetPort: ops }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dict
+  labels: { app: dict, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  # Réplicas configuráveis: o autoscaling (HPA/KEDA) assume daqui em diante.
+  replicas: 1
+  selector:
+    matchLabels: { app: dict }
+  template:
+    metadata:
+      labels: { app: dict, app.kubernetes.io/part-of: urubu-do-pix }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9100"
+        prometheus.io/path: /metrics
+        prometheus.io/job: urubu
+    spec:
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      # Espalha as réplicas entre os nós sem impedir o agendamento.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app: dict }
+      containers:
+        - name: dict
+          # Imagem única do projeto, carregada no kind (kind load docker-image).
+          image: urubu-do-pix:dev
+          imagePullPolicy: IfNotPresent
+          command: ["/app/dict"]
+          env:
+            - { name: SERVICE_NAME, value: dict }
+            - { name: LOG_LEVEL, value: info }
+            - { name: TLS_ENABLED, value: "true" }
+            - { name: TLS_CA_FILE, value: /certs/ca.crt }
+            - { name: TLS_CERT_FILE, value: /certs/tls.crt }
+            - { name: TLS_KEY_FILE, value: /certs/tls.key }
+            - { name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://jaeger:4318" }
+            # Raiz de trace fora do gateway (ex.: relay, auditor); o resto segue o pai.
+            - { name: OTEL_SAMPLE_RATIO, value: "0.1" }
+            # O Go respeita o limite do cgroup; o GOMEMLIMIT faz o GC apertar antes do OOM.
+            - { name: GOMEMLIMIT, value: 150MiB }
+            - { name: DATABASE_URL, value: "postgres://urubu:urubu@pg-dict:5432/dict?sslmode=disable" }
+            - { name: REDIS_ADDR, value: "redis:6379" }
+            # 30 por réplica: até 6 réplicas dentro do max_connections=200.
+            - { name: DB_MAX_CONNS, value: "30" }
+            # Cache e anti-varredura (seção 6.3 do contrato).
+            - { name: DICT_CACHE_TTL, value: 5m }
+            - { name: DICT_PAYER_BURST, value: "100" }
+            - { name: DICT_PAYER_RATE, value: "10" }
+            - { name: DICT_PSP_BURST, value: "5000" }
+            - { name: DICT_PSP_RATE, value: "2000" }
+            - { name: DICT_MISS_PENALTY, value: "20" }
+          ports:
+            - { name: api, containerPort: 8443 }
+            - { name: ops, containerPort: 9100 }
+          startupProbe:
+            httpGet: { path: /healthz, port: ops }
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /readyz, port: ops }
+            periodSeconds: 3
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /healthz, port: ops }
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          lifecycle:
+            # Dá tempo de o pod sair dos Endpoints/DNS antes do SIGTERM efetivo, para a
+            # redução de réplicas (HPA/KEDA) não recusar conexões de quem ainda o enxerga.
+            preStop:
+              sleep: { seconds: 5 }
+          resources:
+            requests: { cpu: 100m, memory: 64Mi }
+            limits: { cpu: "1", memory: 192Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: tls, mountPath: /certs, readOnly: true }
+      volumes:
+        - name: tls
+          secret:
+            # Criado pelo setup.sh a partir de cmd/certgen.
+            secretName: tls-dict
+            defaultMode: 0444

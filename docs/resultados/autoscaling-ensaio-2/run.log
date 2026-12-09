@@ -1,0 +1,35 @@
+==> compilando o coletor
+==> Job k6-ramp (STEPS=1000,1500,2000,2500, degrau 100s, descida 60s, patamar 100s)
+==> coletor -> C:\Users\Deivison\AppData\Local\Temp/dry2/rampa-B-evidencias.csv
+==> esperando o k6 terminar o setup (tokens) e iniciar a rampa
+rampa iniciada: 02:34:25
+==> rampa em andamento (acompanhe: tail -f C:\Users\Deivison\AppData\Local\Temp/dry2/rampa-B-evidencias.csv)
+ABORT: memória dos nós 12.0 GB > 12.0 GB
+==> coletando mais 10s (redução de réplicas)
+==> auditor completo (check --wait=180s)
+        },
+        "REJECTED": {
+          "count": 0,
+          "amount_cents": 0
+        }
+      },
+      "inbound": {
+        "ACCEPTED": {
+          "count": 18,
+          "amount_cents": 50238
+        },
+        "COMPLETED": {
+          "count": 335488,
+          "amount_cents": 855371419
+        },
+        "REJECTED": {
+          "count": 835,
+          "amount_cents": 2118869
+        }
+      },
+      "outbox_pending": 1
+    }
+  ]
+}
+command terminated with exit code 1
+==> arquivos em C:\Users\Deivison\AppData\Local\Temp/dry2: rampa-B-{evidencias.csv,k6.txt,degraus.csv,auditor.txt}

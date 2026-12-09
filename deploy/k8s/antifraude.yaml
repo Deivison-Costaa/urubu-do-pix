@@ -1,0 +1,185 @@
+# Antifraude como Argo Rollout com canary (critério C7).
+#
+# Versão estável de referência (a deste arquivo): MODEL_VERSION=v1, sem erro
+# injetado. Os cenários de teste alteram as duas variáveis marcadas abaixo para
+# criar uma nova versão (canary):
+#   bom:  MODEL_VERSION=v2, ANTIFRAUDE_ERROR_RATE=0     -> promovida a 100%
+#   ruim: MODEL_VERSION=v2, ANTIFRAUDE_ERROR_RATE=0.05  -> abortada pela análise
+#
+# Divisão de tráfego SEM service mesh: o Service `antifraude` seleciona todos os
+# pods (estáveis e canary) e o kube-proxy balanceia entre eles, então o peso real
+# é o número de réplicas (setWeight 20 de 5 réplicas = 1 pod canary).
+---
+# Alvo do tráfego dos clientes (PSPs / gerador de carga): todos os pods.
+apiVersion: v1
+kind: Service
+metadata:
+  name: antifraude
+  namespace: urubu
+  labels:
+    app: antifraude
+spec:
+  selector:
+    app: antifraude
+  ports:
+    - name: api
+      port: 8443
+      targetPort: api
+---
+# Os dois Services abaixo são gerenciados pelo Argo Rollouts: ele acrescenta ao
+# selector o rollouts-pod-template-hash do ReplicaSet estável / canary. Servem
+# para enxergar (via endpoints) quais pods são de cada versão.
+apiVersion: v1
+kind: Service
+metadata:
+  name: antifraude-stable
+  namespace: urubu
+spec:
+  selector:
+    app: antifraude
+  ports:
+    - name: api
+      port: 8443
+      targetPort: api
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: antifraude-canary
+  namespace: urubu
+spec:
+  selector:
+    app: antifraude
+  ports:
+    - name: api
+      port: 8443
+      targetPort: api
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: antifraude
+  namespace: urubu
+  labels:
+    app: antifraude
+spec:
+  replicas: 5
+  revisionHistoryLimit: 3
+  progressDeadlineSeconds: 300
+  selector:
+    matchLabels:
+      app: antifraude
+  strategy:
+    canary:
+      stableService: antifraude-stable
+      canaryService: antifraude-canary
+      # Nunca tira um pod estável antes de o canary estar disponível.
+      maxSurge: 1
+      maxUnavailable: 0
+      steps:
+        - setWeight: 20
+        - analysis:
+            templates:
+              - templateName: antifraude-error-rate
+            args:
+              - name: canary-hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+        - setWeight: 50
+        - analysis:
+            templates:
+              - templateName: antifraude-error-rate
+            args:
+              - name: canary-hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+        # Fim dos passos: o Argo promove o canary a 100% e aposenta a versão antiga.
+  template:
+    metadata:
+      labels:
+        app: antifraude
+      annotations:
+        # Lidas pelo Prometheus (prometheus.yaml): raspa /metrics na porta de ops.
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9100"
+        prometheus.io/path: /metrics
+    spec:
+      terminationGracePeriodSeconds: 15
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        # Os arquivos do Secret ficam legíveis para o grupo (defaultMode 0440).
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: antifraude
+          # Imagem única do projeto (deploy/docker/Dockerfile), carregada no kind
+          # com `kind load docker-image`; por isso nunca é baixada de registro.
+          image: urubu-do-pix:canary
+          imagePullPolicy: IfNotPresent
+          command: ["/app/antifraude"]
+          env:
+            - name: SERVICE_NAME
+              value: antifraude
+            - name: LOG_LEVEL
+              value: info
+            # mTLS ligado, igual ao Compose: o cliente precisa de certificado
+            # assinado pela CA do laboratório e com CN psp-* ou tester.
+            - name: TLS_ENABLED
+              value: "true"
+            - name: TLS_CA_FILE
+              value: /tls/ca.crt
+            - name: TLS_CERT_FILE
+              value: /tls/tls.crt
+            - name: TLS_KEY_FILE
+              value: /tls/tls.key
+            - name: FRAUD_REJECT_SCORE
+              value: "80"
+            - name: ANTIFRAUDE_LATENCY_MS
+              value: "0"
+            # >>> Variáveis que os cenários de canary alteram. Mantenha-as por
+            # último: o teste (tests/canary) acha o índice pelo nome, mas a doc
+            # usa os índices 8 (MODEL_VERSION) e 9 (ANTIFRAUDE_ERROR_RATE).
+            - name: MODEL_VERSION
+              value: v1
+            - name: ANTIFRAUDE_ERROR_RATE
+              value: "0"
+          ports:
+            - name: api
+              containerPort: 8443
+            - name: ops
+              containerPort: 9100
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: ops
+            periodSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: ops
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tls
+              mountPath: /tls
+              readOnly: true
+      volumes:
+        - name: tls
+          secret:
+            # Criado por deploy/k8s/setup.sh (certificados do cmd/certgen).
+            secretName: antifraude-tls
+            defaultMode: 0440

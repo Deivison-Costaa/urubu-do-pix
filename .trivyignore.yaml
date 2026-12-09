@@ -1,0 +1,57 @@
+# Achados do Trivy aceitos de propósito, com o motivo (ADR-0004).
+#
+# Valem só para os manifestos do Kubernetes local (kind), que existem para o
+# canary e para o ensaio de autoscaling numa máquina de laboratório. Os nossos
+# serviços Go, no Compose e no Kubernetes, rodam sem root, com o sistema de
+# arquivos somente leitura e sem capabilities, e não aparecem aqui.
+
+misconfigurations:
+  # Manifestos oficiais do KEDA e do metrics-server, copiados sem alteração
+  # (versões no nome do arquivo). As permissões amplas são as que esses
+  # operadores precisam para funcionar; mudar o arquivo de terceiros tiraria a
+  # rastreabilidade com a versão publicada.
+  - id: KSV-0041
+    paths: ["deploy/k8s-stack/autoscaling/vendor/*"]
+    statement: manifesto oficial do KEDA, sem alteração
+  - id: KSV-0046
+    paths: ["deploy/k8s-stack/autoscaling/vendor/*"]
+    statement: manifesto oficial do KEDA, sem alteração
+  - id: KSV-0114
+    paths: ["deploy/k8s-stack/autoscaling/vendor/*"]
+    statement: manifesto oficial do KEDA, sem alteração
+  - id: KSV-0118
+    paths: ["deploy/k8s-stack/autoscaling/vendor/*"]
+    statement: manifesto oficial do metrics-server, sem alteração
+
+  # Imagens de terceiros (Postgres, Redpanda, Redis, Keycloak, OPA, Envoy,
+  # Prometheus, Grafana, Jaeger, k6) no cluster de laboratório. Elas escrevem
+  # em vários diretórios da própria imagem; endurecer cada uma exigiria mapear
+  # esses diretórios e medir tudo de novo no kind. O risco é aceito porque o
+  # cluster só existe na máquina local, durante os ensaios. No Compose, que é o
+  # ambiente de desenvolvimento e do CI, essas imagens rodam endurecidas onde
+  # a imagem permite (ver compose.yaml).
+  - id: KSV-0014
+    paths:
+      - "deploy/k8s-stack/gateway/*"
+      - "deploy/k8s-stack/keycloak/*"
+      - "deploy/k8s-stack/load/*"
+      - "deploy/k8s-stack/observability/*"
+      - "deploy/k8s-stack/opa/*"
+      - "deploy/k8s-stack/postgres/*"
+      - "deploy/k8s-stack/ramp/*"
+      - "deploy/k8s-stack/redis/*"
+      - "deploy/k8s-stack/redpanda/*"
+      - "deploy/k8s/prometheus.yaml"
+    statement: imagem de terceiro no cluster kind de laboratório
+  - id: KSV-0118
+    paths:
+      - "deploy/k8s-stack/gateway/*"
+      - "deploy/k8s-stack/keycloak/*"
+      - "deploy/k8s-stack/load/*"
+      - "deploy/k8s-stack/observability/*"
+      - "deploy/k8s-stack/opa/*"
+      - "deploy/k8s-stack/postgres/*"
+      - "deploy/k8s-stack/ramp/*"
+      - "deploy/k8s-stack/redis/*"
+      - "deploy/k8s-stack/redpanda/*"
+    statement: imagem de terceiro no cluster kind de laboratório

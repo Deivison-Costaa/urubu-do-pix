@@ -1,0 +1,115 @@
+# PSP (ISPB 00000002). Service HEADLESS: o DNS devolve o IP de cada pod pronto, e o Envoy (STRICT_DNS, ROUND_ROBIN) enxerga cada réplica. Ver kubernetes.md.
+apiVersion: v1
+kind: Service
+metadata:
+  name: psp-b
+  labels: { app: psp-b, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  clusterIP: None
+  selector: { app: psp-b }
+  ports:
+    - { name: api, port: 8443, targetPort: api }
+    - { name: ops, port: 9100, targetPort: ops }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: psp-b
+  labels: { app: psp-b, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  # Réplicas configuráveis: o autoscaling (HPA/KEDA) assume daqui em diante.
+  replicas: 1
+  selector:
+    matchLabels: { app: psp-b }
+  template:
+    metadata:
+      labels: { app: psp-b, app.kubernetes.io/part-of: urubu-do-pix }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9100"
+        prometheus.io/path: /metrics
+        prometheus.io/job: urubu
+    spec:
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      # Espalha as réplicas entre os nós sem impedir o agendamento.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app: psp-b }
+      containers:
+        - name: psp-b
+          # Imagem única do projeto, carregada no kind (kind load docker-image).
+          image: urubu-do-pix:dev
+          imagePullPolicy: IfNotPresent
+          command: ["/app/psp"]
+          env:
+            - { name: SERVICE_NAME, value: psp-b }
+            - { name: LOG_LEVEL, value: info }
+            - { name: TLS_ENABLED, value: "true" }
+            - { name: TLS_CA_FILE, value: /certs/ca.crt }
+            - { name: TLS_CERT_FILE, value: /certs/tls.crt }
+            - { name: TLS_KEY_FILE, value: /certs/tls.key }
+            - { name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://jaeger:4318" }
+            # Raiz de trace fora do gateway (ex.: relay, auditor); o resto segue o pai.
+            - { name: OTEL_SAMPLE_RATIO, value: "0.1" }
+            # O Go respeita o limite do cgroup; o GOMEMLIMIT faz o GC apertar antes do OOM.
+            - { name: GOMEMLIMIT, value: 200MiB }
+            - { name: PSP_ISPB, value: "00000002" }
+            - { name: DATABASE_URL, value: "postgres://urubu:urubu@pg-psp-b:5432/psp-b?sslmode=disable" }
+            - { name: KAFKA_BROKERS, value: "redpanda:9092" }
+            # Ver "DB_MAX_CONNS" em docs/arquitetura/kubernetes.md: 30 por réplica,
+            # até 6 réplicas por PSP dentro do max_connections=200 do Postgres.
+            - { name: DB_MAX_CONNS, value: "30" }
+            - { name: DICT_URL, value: "https://dict:8443" }
+            # No Kubernetes não há Toxiproxy: chama o antifraude direto.
+            - { name: ANTIFRAUDE_URL, value: "https://antifraude:8443" }
+            - { name: ANTIFRAUDE_TLS_SERVER_NAME, value: antifraude }
+            - { name: SEED_ACCOUNTS, value: "50" }
+            - { name: SEED_BALANCE_CENTS, value: "1000000" }
+            - { name: FRAUD_FALLBACK_LIMIT_CENTS, value: "100000" }
+          ports:
+            - { name: api, containerPort: 8443 }
+            - { name: ops, containerPort: 9100 }
+          startupProbe:
+            httpGet: { path: /healthz, port: ops }
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /readyz, port: ops }
+            periodSeconds: 3
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /healthz, port: ops }
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          lifecycle:
+            # Dá tempo de o pod sair dos Endpoints/DNS antes do SIGTERM efetivo, para a
+            # redução de réplicas (HPA/KEDA) não recusar conexões de quem ainda o enxerga.
+            preStop:
+              sleep: { seconds: 5 }
+          resources:
+            requests: { cpu: 100m, memory: 64Mi }
+            limits: { cpu: "1", memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: tls, mountPath: /certs, readOnly: true }
+      volumes:
+        - name: tls
+          secret:
+            # Criado pelo setup.sh a partir de cmd/certgen.
+            secretName: tls-psp-b
+            defaultMode: 0444

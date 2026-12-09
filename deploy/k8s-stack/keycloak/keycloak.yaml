@@ -1,0 +1,83 @@
+# Keycloak 26.8.0 em modo dev (start-dev --import-realm), como no Compose.
+#
+# KC_HOSTNAME fixa o emissor (iss) dos tokens como o cliente os vê pelo host:
+# http://localhost:28180/realms/urubu (hostPort 28180 -> NodePort 30180). Os pods
+# (Envoy) buscam o JWKS pelo Service (keycloak:8080) graças ao backchannel
+# dinâmico, sem precisar do hostname público.
+#
+# O realm vem do ConfigMap keycloak-realm (gerado de deploy/keycloak/realm-urubu.json
+# pelo configMapGenerator do kustomization.yaml desta pasta).
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+  labels: { app: keycloak, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  selector: { app: keycloak }
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak-external
+  labels: { app: keycloak, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  type: NodePort
+  selector: { app: keycloak }
+  ports:
+    - { name: http, port: 8080, targetPort: http, nodePort: 30180 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+  labels: { app: keycloak, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: keycloak }
+  template:
+    metadata:
+      labels: { app: keycloak, app.kubernetes.io/part-of: urubu-do-pix }
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.8.0
+          args: ["start-dev", "--import-realm"]
+          env:
+            - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin }
+            - { name: KC_BOOTSTRAP_ADMIN_PASSWORD, value: admin }
+            - { name: KC_HOSTNAME, value: "http://localhost:28180" }
+            - { name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "true" }
+            - { name: KC_HTTP_ENABLED, value: "true" }
+            - { name: KC_HEALTH_ENABLED, value: "true" }
+            # Mantém o heap da JVM dentro do limite do contêiner.
+            - { name: JAVA_OPTS_KC_HEAP, value: "-XX:MaxRAMPercentage=65 -XX:InitialRAMPercentage=30" }
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: management, containerPort: 9000 }
+          readinessProbe:
+            httpGet: { path: /health/ready, port: management }
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 6
+          startupProbe:
+            httpGet: { path: /health/ready, port: management }
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: { path: /health/live, port: management }
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests: { cpu: 250m, memory: 640Mi }
+            limits: { cpu: "2", memory: 1Gi }
+          volumeMounts:
+            - { name: realm, mountPath: /opt/keycloak/data/import, readOnly: true }
+      volumes:
+        - name: realm
+          configMap:
+            name: keycloak-realm

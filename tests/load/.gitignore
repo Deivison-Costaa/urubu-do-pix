@@ -1,0 +1,4 @@
+# Resultados gerados pelo k6 (summary.json etc.) não são versionados.
+# O diretório fica no git pelo .gitkeep, porque o k6 não cria diretórios ao gravar o resumo.
+results/*
+!results/.gitkeep

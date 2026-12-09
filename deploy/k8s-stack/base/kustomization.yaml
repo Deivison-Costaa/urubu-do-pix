@@ -1,0 +1,16 @@
+# Mesmos recursos da kustomization raiz, referenciáveis por um overlay que fica
+# DENTRO de deploy/k8s-stack (o kustomize recusa um overlay dentro da pasta de sua
+# própria base: "cycle detected"). Mantenha em sincronia com ../kustomization.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: pix
+resources:
+  - ../namespace.yaml
+  - ../postgres
+  - ../redpanda
+  - ../redis
+  - ../keycloak
+  - ../opa
+  - ../gateway
+  - ../observability
+  - ../services

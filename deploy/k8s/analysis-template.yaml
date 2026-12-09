@@ -1,0 +1,61 @@
+# AnalysisTemplate do canary do antifraude (critério C7).
+#
+# Mede a taxa de erro 5xx do POST /v1/score SOMENTE dos pods da versão canary:
+# o filtro é o rótulo `rollouts_pod_template_hash`, que o Prometheus copia do
+# rótulo de pod `rollouts-pod-template-hash` (veja prometheus.yaml). O Rollout
+# passa o hash do canary pelo argumento `canary-hash`
+# (valueFrom.podTemplateHashValue: Latest), então a conta nunca se mistura com
+# os pods estáveis, que estariam diluindo o erro.
+#
+# Resultado de cada medição:
+#   taxa <  1%  -> sucesso
+#   taxa >= 1%  -> falha (com failureLimit: 1, a 2ª falha reprova a análise e o
+#                  Argo aborta o rollout, devolvendo todo o tráfego ao estável)
+#   sem dados   -> inconclusivo (NaN): não aprova nem reprova (veja abaixo)
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: antifraude-error-rate
+  namespace: urubu
+spec:
+  args:
+    # Hash do template do pod canary. Obrigatório: vem do Rollout.
+    - name: canary-hash
+    - name: prometheus-address
+      value: http://prometheus.urubu.svc.cluster.local:9090
+  metrics:
+    - name: erro-5xx-canary
+      # Primeira medição 20s depois do início da análise: dá tempo de o
+      # Prometheus descobrir o pod, raspá-lo pelo menos duas vezes e já ter
+      # requisições do gerador de carga na série.
+      initialDelay: 20s
+      interval: 20s
+      count: 3
+      # "Baixo": tolera UMA medição ruim (um pico isolado), mas a segunda
+      # reprova. Com 20s de intervalo, um canary ruim cai em ~40s de análise.
+      failureLimit: 1
+      # Sem dados (série ainda não existe, ou sem tráfego na janela) o resultado
+      # é NaN. Nem successCondition nem failureCondition são verdadeiras com NaN,
+      # então a medição fica INCONCLUSIVA: não conta como aprovada nem como
+      # reprovada. Se mais de 1 das 3 medições ficar assim, a análise inteira vira
+      # Inconclusive e o rollout PAUSA aguardando uma decisão humana (promover ou
+      # abortar), em vez de promover ou voltar atrás no escuro.
+      inconclusiveLimit: 1
+      # Falha de consulta (Prometheus fora do ar) não é "taxa de erro boa":
+      # duas seguidas encerram a análise com erro e o Argo aborta o rollout.
+      consecutiveErrorLimit: 2
+      successCondition: result[0] < 0.01
+      failureCondition: result[0] >= 0.01
+      provider:
+        prometheus:
+          address: "{{args.prometheus-address}}"
+          query: |
+            (
+              sum(rate(http_server_requests_total{rollouts_pod_template_hash="{{args.canary-hash}}",route="POST /v1/score",code=~"5.."}[1m]))
+              or vector(0)
+            )
+            /
+            (
+              sum(rate(http_server_requests_total{rollouts_pod_template_hash="{{args.canary-hash}}",route="POST /v1/score"}[1m]))
+              or vector(NaN)
+            )

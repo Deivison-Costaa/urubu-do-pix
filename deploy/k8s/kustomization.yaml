@@ -1,0 +1,12 @@
+# Tudo do experimento de canary, exceto os Secrets de mTLS (gerados por
+# setup.sh a partir do cmd/certgen; chaves privadas não vão para o Git):
+#
+#   kubectl apply -k deploy/k8s
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - prometheus.yaml
+  - analysis-template.yaml
+  - antifraude.yaml
+  - loadgen.yaml

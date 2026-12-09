@@ -1,28 +1,45 @@
 # syntax=docker/dockerfile:1
-# Imagem única para todos os serviços: SERVICO escolhe qual binário compilar.
-# docker build -f deploy/docker/Dockerfile --build-arg SERVICO=spi .
 
-FROM golang:1.26-alpine AS build
+# Imagem única do Urubu do Pix: contém todos os binários de cmd/* em /app/.
+# Cada serviço do compose.yaml escolhe o seu com `entrypoint`.
+#
+#   docker build -f deploy/docker/Dockerfile -t urubu-do-pix:dev .
+
+# ---------------------------------------------------------------------------
+# Estágio de build
+# ---------------------------------------------------------------------------
+FROM golang:1.27.4-alpine AS builder
+
+# Usa só o toolchain da imagem; nunca tenta baixar outro durante o build.
+ENV GOTOOLCHAIN=local \
+    GOFLAGS=-mod=readonly
+
 WORKDIR /src
-COPY go.mod go.sum ./
-RUN --mount=type=cache,target=/go/pkg/mod go mod download
-COPY cmd ./cmd
-COPY internal ./internal
-ARG SERVICO
-ARG VERSAO=dev
-RUN test -n "$SERVICO" || (echo "defina --build-arg SERVICO" && exit 1)
-RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 go build -trimpath \
-      -ldflags "-s -w -X github.com/Deivison-Costaa/urubu-do-pix/internal/plataforma/app.Versao=${VERSAO}" \
-      -o /out/servico ./cmd/${SERVICO}
 
-# Distroless: sem shell nem gerenciador de pacotes, roda como usuário sem privilégio.
-FROM gcr.io/distroless/static-debian13:nonroot
-ARG SERVICO
-LABEL org.opencontainers.image.source="https://github.com/Deivison-Costaa/urubu-do-pix" \
-      org.opencontainers.image.title="urubu-do-pix-${SERVICO}"
-COPY --from=build /out/servico /servico
+# Dependências primeiro: esta camada só é refeita quando go.mod/go.sum mudam.
+COPY go.mod go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod download
+
+# Código-fonte (o que não entra está no .dockerignore).
+COPY . .
+
+# CGO desligado gera binários estáticos, que rodam na imagem distroless.
+# -trimpath e -s -w deixam os binários reprodutíveis e menores.
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    mkdir -p /out && \
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/...
+
+# ---------------------------------------------------------------------------
+# Imagem final
+# ---------------------------------------------------------------------------
+FROM gcr.io/distroless/static-debian12:nonroot
+
+WORKDIR /app
+COPY --from=builder /out/ /app/
+
+# Sem shell, sem root. Não há ENTRYPOINT fixo: o Compose define um por serviço
+# (ex.: entrypoint: ["/app/psp"]). O único serviço que muda de usuário é o
+# certgen, que escreve os certificados em /certs como root.
 USER nonroot:nonroot
-EXPOSE 8080
-HEALTHCHECK --interval=5s --timeout=3s --start-period=5s --retries=5 CMD ["/servico", "healthcheck"]
-ENTRYPOINT ["/servico"]

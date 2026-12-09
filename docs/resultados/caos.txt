@@ -1,0 +1,168 @@
+=== RUN   TestC5AntifraudeDown
+    antifraud_test.go:55: baseline: soma dos saldos de clientes = 150000000 centavos (SPI inicial = 150000000)
+    antifraud_test.go:60: carga iniciada: 20 pagamentos/s por 1m30s
+    antifraud_test.go:88: C5: circuit breaker aberto 317ms após derrubar o antifraude (meta: 5s)
+    antifraud_test.go:106: psp_antifraude_calls_total (delta com o antifraude fora): map[circuit_open:8 error:5 fallback_approved:12 fallback_rejected:1 ok:1]
+    antifraud_test.go:126: circuito fechou 2.035s após reabilitar o antifraude
+    antifraud_test.go:130: carga: sent=213 accepted=213 rejected=0 () rate_limited=0 errors=0 dropped=0 create_latency p50=9ms p99=56ms max=72ms
+    antifraud_test.go:144: 214 pagamentos consultados em 504ms: COMPLETED=214 REFUNDED=0 REJECTED=0 PENDING/sem resposta=0
+    antifraud_test.go:145: auditor quiescente=true após 1.846s
+    antifraud_test.go:145: auditor OK (quiescent)
+        auditor report taken_at=2026-10-09T03:15:06Z quiescent=true ok=true
+          [ OK ] spi_conservation             reserves=150000000 held=0 initial=150000000
+          [ OK ] no_duplicate_settlement      duplicate_settlements=0
+          [ OK ] psp_ledger_matches_balance   00000001 ledger=46950097 customers=46950097; 00000002 ledger=51185309 customers=51185309; 00000003 ledger=51864594 customers=51864594
+          [ OK ] global_conservation          customers=150000000 initial=150000000 (00000001=46950097 00000002=51185309 00000003=51864594)
+          [ OK ] psp_backing                  00000001 reserve=46950097 customers=46950097; 00000002 reserve=51185309 customers=51185309; 00000003 reserve=51864594 customers=51864594
+          [ OK ] all_final                    no intermediate states: spi awaiting_accept=0 held=0 outbox_pending=0; psps pending=0 accepted=0 outbox_pending=0
+          [ OK ] cross_reconciliation         transfers=195830 out=195846 in=195830 internal_ignored=34593
+          spi: initial_total=150000000 held=0 duplicate_settlements=0 outbox_pending=0 reserves={00000001=46950097 00000002=51185309 00000003=51864594} transfers={AWAITING_ACCEPT=0/0c REJECTED=10838/27661819c SETTLED=184992/473751448c}
+          psp 00000001: customers=46950097 ledger=46950097 accounts=50 outbox_pending=0 outbound={COMPLETED=73817/190562395c PENDING=0/0c REFUNDED=3600/9235370c REJECTED=17/318418c} inbound={ACCEPTED=0/0c COMPLETED=61339/156833154c REJECTED=3608/9166889c}
+          psp 00000002: customers=51185309 ledger=51185309 accounts=50 outbox_pending=0 outbound={COMPLETED=72904/186022505c PENDING=0/0c REFUNDED=3578/9070170c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=61622/158013811c REJECTED=3655/9322469c}
+          psp 00000003: customers=51864594 ledger=51864594 accounts=50 outbox_pending=0 outbound={COMPLETED=72863/186529147c PENDING=0/0c REFUNDED=3660/9356279c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=62031/158904483c REJECTED=3575/9172461c}
+--- PASS: TestC5AntifraudeDown (15.50s)
+=== RUN   TestHedgingUnderLatency
+    antifraud_test.go:152: baseline: soma dos saldos de clientes = 150000000 centavos (SPI inicial = 150000000)
+    antifraud_test.go:176: carga com latência: sent=50 accepted=50 rejected=0 () rate_limited=0 errors=0 dropped=0 create_latency p50=290ms p99=345ms max=345ms
+    antifraud_test.go:180: psp_antifraude_hedges_total: 5 -> 55
+    antifraud_test.go:188: 50 pagamentos consultados em 504ms: COMPLETED=50 REFUNDED=0 REJECTED=0 PENDING/sem resposta=0
+    antifraud_test.go:189: auditor quiescente=true após 1.991s
+    antifraud_test.go:189: auditor OK (quiescent)
+        auditor report taken_at=2026-10-09T03:15:16Z quiescent=true ok=true
+          [ OK ] spi_conservation             reserves=150000000 held=0 initial=150000000
+          [ OK ] no_duplicate_settlement      duplicate_settlements=0
+          [ OK ] psp_ledger_matches_balance   00000001 ledger=46826613 customers=46826613; 00000002 ledger=51249681 customers=51249681; 00000003 ledger=51923706 customers=51923706
+          [ OK ] global_conservation          customers=150000000 initial=150000000 (00000001=46826613 00000002=51249681 00000003=51923706)
+          [ OK ] psp_backing                  00000001 reserve=46826613 customers=46826613; 00000002 reserve=51249681 customers=51249681; 00000003 reserve=51923706 customers=51923706
+          [ OK ] all_final                    no intermediate states: spi awaiting_accept=0 held=0 outbox_pending=0; psps pending=0 accepted=0 outbox_pending=0
+          [ OK ] cross_reconciliation         transfers=195880 out=195896 in=195880 internal_ignored=34593
+          spi: initial_total=150000000 held=0 duplicate_settlements=0 outbox_pending=0 reserves={00000001=46826613 00000002=51249681 00000003=51923706} transfers={AWAITING_ACCEPT=0/0c REJECTED=10838/27661819c SETTLED=185042/473874932c}
+          psp 00000001: customers=46826613 ledger=46826613 accounts=50 outbox_pending=0 outbound={COMPLETED=73867/190685879c PENDING=0/0c REFUNDED=3600/9235370c REJECTED=17/318418c} inbound={ACCEPTED=0/0c COMPLETED=61339/156833154c REJECTED=3608/9166889c}
+          psp 00000002: customers=51249681 ledger=51249681 accounts=50 outbox_pending=0 outbound={COMPLETED=72904/186022505c PENDING=0/0c REFUNDED=3578/9070170c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=61648/158078183c REJECTED=3655/9322469c}
+          psp 00000003: customers=51923706 ledger=51923706 accounts=50 outbox_pending=0 outbound={COMPLETED=72863/186529147c PENDING=0/0c REFUNDED=3660/9356279c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=62055/158963595c REJECTED=3575/9172461c}
+--- PASS: TestHedgingUnderLatency (9.87s)
+=== RUN   TestSPICrash
+    crash_test.go:63: baseline: soma dos saldos de clientes = 150000000 centavos (SPI inicial = 150000000)
+    crash_test.go:63: carga iniciada: 30 pagamentos/s por 40s
+    crash_test.go:63: spi derrubado (docker kill) aos 10s de carga
+    crash_test.go:63: spi reiniciado (docker start) após 10.476s fora do ar
+    crash_test.go:63: spi pronto 15.893s depois do start
+    crash_test.go:63: carga: sent=1200 accepted=1200 rejected=0 () rate_limited=0 errors=0 dropped=0 create_latency p50=15ms p99=91ms max=137ms
+    crash_test.go:63: 1200 pagamentos consultados em 207ms: COMPLETED=1200 REFUNDED=0 REJECTED=0 PENDING/sem resposta=0
+    crash_test.go:63: estados finais dos 1200 pagamentos aceitos: COMPLETED=1200 REFUNDED=0 REJECTED=0
+    crash_test.go:63: auditor quiescente=true após 1.98s
+    crash_test.go:63: auditor OK (quiescent)
+        auditor report taken_at=2026-10-09T03:16:01Z quiescent=true ok=true
+          [ OK ] spi_conservation             reserves=150000000 held=0 initial=150000000
+          [ OK ] no_duplicate_settlement      duplicate_settlements=0
+          [ OK ] psp_ledger_matches_balance   00000001 ledger=46873815 customers=46873815; 00000002 ledger=51283182 customers=51283182; 00000003 ledger=51843003 customers=51843003
+          [ OK ] global_conservation          customers=150000000 initial=150000000 (00000001=46873815 00000002=51283182 00000003=51843003)
+          [ OK ] psp_backing                  00000001 reserve=46873815 customers=46873815; 00000002 reserve=51283182 customers=51283182; 00000003 reserve=51843003 customers=51843003
+          [ OK ] all_final                    no intermediate states: spi awaiting_accept=0 held=0 outbox_pending=0; psps pending=0 accepted=0 outbox_pending=0
+          [ OK ] cross_reconciliation         transfers=197080 out=197096 in=197080 internal_ignored=34593
+          spi: initial_total=150000000 held=0 duplicate_settlements=0 outbox_pending=0 reserves={00000001=46873815 00000002=51283182 00000003=51843003} transfers={AWAITING_ACCEPT=0/0c REJECTED=10838/27661819c SETTLED=186242/476979216c}
+          psp 00000001: customers=46873815 ledger=46873815 accounts=50 outbox_pending=0 outbound={COMPLETED=74250/191690290c PENDING=0/0c REFUNDED=3600/9235370c REJECTED=17/318418c} inbound={ACCEPTED=0/0c COMPLETED=61757/157884767c REJECTED=3608/9166889c}
+          psp 00000002: customers=51283182 ledger=51283182 accounts=50 outbox_pending=0 outbound={COMPLETED=73293/187022563c PENDING=0/0c REFUNDED=3578/9070170c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=62040/159111742c REJECTED=3655/9322469c}
+          psp 00000003: customers=51843003 ledger=51843003 accounts=50 outbox_pending=0 outbound={COMPLETED=73291/187628962c PENDING=0/0c REFUNDED=3660/9356279c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=62445/159982707c REJECTED=3575/9172461c}
+--- PASS: TestSPICrash (44.70s)
+=== RUN   TestPayeePSPCrash
+    crash_test.go:76: baseline: soma dos saldos de clientes = 150000000 centavos (SPI inicial = 150000000)
+    crash_test.go:76: carga iniciada: 30 pagamentos/s por 40s
+    crash_test.go:76: psp-c derrubado (docker kill) aos 10s de carga
+    crash_test.go:76: psp-c reiniciado (docker start) após 10.358s fora do ar
+    crash_test.go:76: psp-c pronto 15.811s depois do start
+    crash_test.go:76: carga: sent=1200 accepted=1131 rejected=0 () rate_limited=0 errors=69 dropped=0 create_latency p50=18ms p99=5.002s max=5.004s
+    crash_test.go:76: erro de API (aceitável durante a queda): status 503: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    crash_test.go:76: erro de API (aceitável durante a queda): status 503: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    crash_test.go:76: erro de API (aceitável durante a queda): status 503: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    crash_test.go:76: erro de API (aceitável durante a queda): status 503: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    crash_test.go:76: erro de API (aceitável durante a queda): status 503: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    crash_test.go:76: erro de API (aceitável durante a queda): status 503: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    crash_test.go:76: erro de API (aceitável durante a queda): status 503: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    crash_test.go:76: erro de API (aceitável durante a queda): status 503: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    crash_test.go:76: erro de API (aceitável durante a queda): status 504: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    crash_test.go:76: erro de API (aceitável durante a queda): status 504: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    crash_test.go:76: 1131 pagamentos consultados em 182ms: COMPLETED=1099 REFUNDED=32 REJECTED=0 PENDING/sem resposta=0
+    crash_test.go:76: estados finais dos 1131 pagamentos aceitos: COMPLETED=1099 REFUNDED=32 REJECTED=0
+    crash_test.go:76: auditor quiescente=true após 1.922s
+    crash_test.go:76: auditor OK (quiescent)
+        auditor report taken_at=2026-10-09T03:16:45Z quiescent=true ok=true
+          [ OK ] spi_conservation             reserves=150000000 held=0 initial=150000000
+          [ OK ] no_duplicate_settlement      duplicate_settlements=0
+          [ OK ] psp_ledger_matches_balance   00000001 ledger=46765783 customers=46765783; 00000002 ledger=51216499 customers=51216499; 00000003 ledger=52017718 customers=52017718
+          [ OK ] global_conservation          customers=150000000 initial=150000000 (00000001=46765783 00000002=51216499 00000003=52017718)
+          [ OK ] psp_backing                  00000001 reserve=46765783 customers=46765783; 00000002 reserve=51216499 customers=51216499; 00000003 reserve=52017718 customers=52017718
+          [ OK ] all_final                    no intermediate states: spi awaiting_accept=0 held=0 outbox_pending=0; psps pending=0 accepted=0 outbox_pending=0
+          [ OK ] cross_reconciliation         transfers=198216 out=198232 in=198216 internal_ignored=34593
+          spi: initial_total=150000000 held=0 duplicate_settlements=0 outbox_pending=0 reserves={00000001=46765783 00000002=51216499 00000003=52017718} transfers={AWAITING_ACCEPT=0/0c REJECTED=10870/27744061c SETTLED=187346/479849780c}
+          psp 00000001: customers=46765783 ledger=46765783 accounts=50 outbox_pending=0 outbound={COMPLETED=74630/192711610c PENDING=0/0c REFUNDED=3614/9261164c REJECTED=17/318418c} inbound={ACCEPTED=0/0c COMPLETED=62127/158798055c REJECTED=3608/9166889c}
+          psp 00000002: customers=51216499 ledger=51216499 accounts=50 outbox_pending=0 outbound={COMPLETED=73683/188014856c PENDING=0/0c REFUNDED=3596/9126618c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=62387/160037352c REJECTED=3655/9322469c}
+          psp 00000003: customers=52017718 ledger=52017718 accounts=50 outbox_pending=0 outbound={COMPLETED=73625/188485913c PENDING=0/0c REFUNDED=3660/9356279c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=62832/161014373c REJECTED=3607/9254703c}
+--- PASS: TestPayeePSPCrash (44.41s)
+=== RUN   TestPayerDatabaseRestart
+    crash_test.go:89: baseline: soma dos saldos de clientes = 150000000 centavos (SPI inicial = 150000000)
+    crash_test.go:91: carga iniciada: 15 pagamentos/s por 40s
+    crash_test.go:96: pg-psp-a reiniciado em 1.296s
+    crash_test.go:101: psp-a pronto 6.745s depois do restart do banco
+    crash_test.go:104: carga: sent=600 accepted=596 rejected=0 () rate_limited=0 errors=4 dropped=0 create_latency p50=16ms p99=62ms max=4.016s
+    crash_test.go:106: erro de API (aceitável durante a queda do banco): status 500: {"error":{"code":"INTERNAL","message":"internal error"}}
+    crash_test.go:106: erro de API (aceitável durante a queda do banco): status 500: {"error":{"code":"INTERNAL","message":"internal error"}}
+    crash_test.go:106: erro de API (aceitável durante a queda do banco): status 500: {"error":{"code":"INTERNAL","message":"internal error"}}
+    crash_test.go:106: erro de API (aceitável durante a queda do banco): status 500: {"error":{"code":"INTERNAL","message":"internal error"}}
+    crash_test.go:119: 597 pagamentos consultados em 102ms: COMPLETED=597 REFUNDED=0 REJECTED=0 PENDING/sem resposta=0
+    crash_test.go:120: estados finais: COMPLETED=597 REFUNDED=0 REJECTED=0
+    crash_test.go:122: auditor quiescente=true após 1.852s
+    crash_test.go:122: auditor OK (quiescent)
+        auditor report taken_at=2026-10-09T03:17:29Z quiescent=true ok=true
+          [ OK ] spi_conservation             reserves=150000000 held=0 initial=150000000
+          [ OK ] no_duplicate_settlement      duplicate_settlements=0
+          [ OK ] psp_ledger_matches_balance   00000001 ledger=46879048 customers=46879048; 00000002 ledger=51116136 customers=51116136; 00000003 ledger=52004816 customers=52004816
+          [ OK ] global_conservation          customers=150000000 initial=150000000 (00000001=46879048 00000002=51116136 00000003=52004816)
+          [ OK ] psp_backing                  00000001 reserve=46879048 customers=46879048; 00000002 reserve=51116136 customers=51116136; 00000003 reserve=52004816 customers=52004816
+          [ OK ] all_final                    no intermediate states: spi awaiting_accept=0 held=0 outbox_pending=0; psps pending=0 accepted=0 outbox_pending=0
+          [ OK ] cross_reconciliation         transfers=198813 out=198829 in=198813 internal_ignored=34593
+          spi: initial_total=150000000 held=0 duplicate_settlements=0 outbox_pending=0 reserves={00000001=46879048 00000002=51116136 00000003=52004816} transfers={AWAITING_ACCEPT=0/0c REJECTED=10870/27744061c SETTLED=187943/481374803c}
+          psp 00000001: customers=46879048 ledger=46879048 accounts=50 outbox_pending=0 outbound={COMPLETED=74825/193163662c PENDING=0/0c REFUNDED=3614/9261164c REJECTED=17/318418c} inbound={ACCEPTED=0/0c COMPLETED=62332/159363372c REJECTED=3608/9166889c}
+          psp 00000002: customers=51116136 ledger=51116136 accounts=50 outbox_pending=0 outbound={COMPLETED=73888/188565626c PENDING=0/0c REFUNDED=3596/9126618c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=62584/160487759c REJECTED=3655/9322469c}
+          psp 00000003: customers=52004816 ledger=52004816 accounts=50 outbox_pending=0 outbound={COMPLETED=73822/189008114c PENDING=0/0c REFUNDED=3660/9356279c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=63027/161523672c REJECTED=3607/9254703c}
+--- PASS: TestPayerDatabaseRestart (44.46s)
+=== RUN   TestC4PartitionPayeePSP
+    partition_test.go:28: baseline: soma dos saldos de clientes = 150000000 centavos (SPI inicial = 150000000)
+    partition_test.go:30: carga iniciada: 40 pagamentos/s por 1m0s
+    partition_test.go:39: psp-b desconectado da rede (aos 10 s de carga)
+    partition_test.go:44: psp-b reconectado após 20s de partição
+    partition_test.go:48: 1006 pagamentos criados até a reconexão
+    partition_test.go:63: C4: todos os 1006 pagamentos afetados em estado final 9.833s após a reconexão (meta: 30s)
+    partition_test.go:65: C4: afetados COMPLETED=798 REFUNDED=208 REJECTED=0
+    partition_test.go:70: carga: sent=2400 accepted=2159 rejected=0 () rate_limited=0 errors=241 dropped=0 create_latency p50=18ms p99=5.004s max=5.005s
+    partition_test.go:72: erro de API (aceitável durante a partição): status 504: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    partition_test.go:72: erro de API (aceitável durante a partição): status 504: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    partition_test.go:72: erro de API (aceitável durante a partição): status 504: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    partition_test.go:72: erro de API (aceitável durante a partição): status 504: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    partition_test.go:72: erro de API (aceitável durante a partição): status 504: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    partition_test.go:72: erro de API (aceitável durante a partição): status 504: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    partition_test.go:72: erro de API (aceitável durante a partição): status 504: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    partition_test.go:72: erro de API (aceitável durante a partição): status 504: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    partition_test.go:72: erro de API (aceitável durante a partição): status 504: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    partition_test.go:72: erro de API (aceitável durante a partição): status 504: {"error":{"code":"UNAVAILABLE","message":"service unavailable"}}
+    partition_test.go:75: 2159 pagamentos consultados em 354ms: COMPLETED=1951 REFUNDED=208 REJECTED=0 PENDING/sem resposta=0
+    partition_test.go:76: todos os 2159 pagamentos aceitos: COMPLETED=1951 REFUNDED=208 REJECTED=0
+    partition_test.go:82: auditor quiescente=true após 1.885s
+    partition_test.go:82: auditor OK (quiescent)
+        auditor report taken_at=2026-10-09T03:18:34Z quiescent=true ok=true
+          [ OK ] spi_conservation             reserves=150000000 held=0 initial=150000000
+          [ OK ] no_duplicate_settlement      duplicate_settlements=0
+          [ OK ] psp_ledger_matches_balance   00000001 ledger=46815200 customers=46815200; 00000002 ledger=51212803 customers=51212803; 00000003 ledger=51971997 customers=51971997
+          [ OK ] global_conservation          customers=150000000 initial=150000000 (00000001=46815200 00000002=51212803 00000003=51971997)
+          [ OK ] psp_backing                  00000001 reserve=46815200 customers=46815200; 00000002 reserve=51212803 customers=51212803; 00000003 reserve=51971997 customers=51971997
+          [ OK ] all_final                    no intermediate states: spi awaiting_accept=0 held=0 outbox_pending=0; psps pending=0 accepted=0 outbox_pending=0
+          [ OK ] cross_reconciliation         transfers=200564 out=200580 in=200564 internal_ignored=35017
+          spi: initial_total=150000000 held=0 duplicate_settlements=0 outbox_pending=0 reserves={00000001=46815200 00000002=51212803 00000003=51971997} transfers={AWAITING_ACCEPT=0/0c REJECTED=11078/28274305c SETTLED=189486/485395142c}
+          psp 00000001: customers=46815200 ledger=46815200 accounts=50 outbox_pending=0 outbound={COMPLETED=75562/195059115c PENDING=0/0c REFUNDED=3722/9527515c REJECTED=17/318418c} inbound={ACCEPTED=0/0c COMPLETED=62858/160789001c REJECTED=3608/9166889c}
+          psp 00000002: customers=51212803 ledger=51212803 accounts=50 outbox_pending=0 outbound={COMPLETED=74418/189979357c PENDING=0/0c REFUNDED=3596/9126618c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=63082/161734248c REJECTED=3863/9852713c}
+          psp 00000003: customers=51971997 ledger=51971997 accounts=50 outbox_pending=0 outbound={COMPLETED=74522/190769726c PENDING=0/0c REFUNDED=3760/9620172c REJECTED=0/0c} inbound={ACCEPTED=0/0c COMPLETED=63546/162871893c REJECTED=3607/9254703c}
+    partition_test.go:83: auditor quiescente e OK 31.498s após a reconexão (inclui o resto da carga)
+--- PASS: TestC4PartitionPayeePSP (64.44s)
+PASS
+AUDITORIA FINAL (C1) OK após 1.955s
+ok  	github.com/Deivison-Costaa/urubu-do-pix/tests/chaos	227.510s

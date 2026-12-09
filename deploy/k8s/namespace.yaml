@@ -1,0 +1,8 @@
+# Namespace do experimento de canary. Tudo o que é do Urubu do Pix no cluster
+# kind fica aqui; o Argo Rollouts fica no namespace próprio `argo-rollouts`.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: urubu
+  labels:
+    app.kubernetes.io/part-of: urubu-do-pix

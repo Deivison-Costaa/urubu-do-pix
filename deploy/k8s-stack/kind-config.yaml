@@ -1,0 +1,38 @@
+# Cluster kind do sistema COMPLETO do Urubu do Pix (alvo do autoscaling).
+#
+#   kind create cluster --config deploy/k8s-stack/kind-config.yaml
+#   kind delete cluster --name urubu-k8s
+#
+# 1 control-plane + 2 workers. As portas de host (28xxx, 29xxx, 23000) NÃO
+# colidem com as do Docker Compose (8080, 8180, 9090, 3000, 18447, 19092) nem
+# com as do cluster urubu-canary (19090): os três ambientes podem coexistir.
+#
+# Cada porta de host aponta para um NodePort FIXO, declarado nos Services de
+# deploy/k8s-stack. O kube-proxy publica o NodePort em todos os nós, então basta
+# mapear no control-plane.
+#
+# Versões fixadas: kind v0.33.0 e Kubernetes v1.35.8 (mesma imagem, com digest,
+# do cluster urubu-canary).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: urubu-k8s
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0
+    extraPortMappings:
+      # Gateway (Envoy), API pública.
+      - { containerPort: 30080, hostPort: 28080, listenAddress: "127.0.0.1", protocol: TCP }
+      # Keycloak (emissor dos tokens: http://localhost:28180/realms/urubu).
+      - { containerPort: 30180, hostPort: 28180, listenAddress: "127.0.0.1", protocol: TCP }
+      # Prometheus.
+      - { containerPort: 30090, hostPort: 29090, listenAddress: "127.0.0.1", protocol: TCP }
+      # Grafana.
+      - { containerPort: 30300, hostPort: 23000, listenAddress: "127.0.0.1", protocol: TCP }
+      # Auditor (API com mTLS), para os testes do host.
+      - { containerPort: 30447, hostPort: 28447, listenAddress: "127.0.0.1", protocol: TCP }
+      # Redpanda, listener externo (anunciado como localhost:29092).
+      - { containerPort: 30092, hostPort: 29092, listenAddress: "127.0.0.1", protocol: TCP }
+  - role: worker
+    image: kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0
+  - role: worker
+    image: kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0

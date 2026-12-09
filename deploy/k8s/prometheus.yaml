@@ -1,0 +1,174 @@
+# Prometheus mínimo do cluster do canary (critério C7).
+#
+# Faz uma coisa só: descobrir os pods anotados com prometheus.io/scrape=true no
+# namespace `urubu`, raspar a porta de operações (9100, /metrics) e copiar o
+# rótulo de pod `rollouts-pod-template-hash` para a série como
+# `rollouts_pod_template_hash`. É esse rótulo que deixa o AnalysisTemplate olhar
+# SÓ para os pods da versão canary.
+#
+# Versão fixada: prom/prometheus v3.14.0. Sem volume persistente de propósito:
+# a retenção de 2h basta para o experimento e o cluster é descartável.
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus
+  namespace: urubu
+---
+# A descoberta de pods é restrita ao namespace `urubu` (kubernetes_sd_configs.namespaces),
+# então um Role basta: não precisa de ClusterRole.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: prometheus
+  namespace: urubu
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: prometheus
+  namespace: urubu
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: prometheus
+subjects:
+  - kind: ServiceAccount
+    name: prometheus
+    namespace: urubu
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: urubu
+data:
+  prometheus.yml: |
+    global:
+      # Raspagem curta: o canary precisa ser detectado em segundos, não em minutos.
+      scrape_interval: 5s
+      evaluation_interval: 15s
+
+    scrape_configs:
+      - job_name: urubu-pods
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: [urubu]
+        relabel_configs:
+          # Só pods que pedem para ser raspados (anotação prometheus.io/scrape).
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+            action: keep
+            regex: "true"
+          # Só a porta de operações. O pod declara também a 8443 (API, mTLS),
+          # que não serve /metrics: sem este filtro viraria um alvo "down".
+          - source_labels: [__meta_kubernetes_pod_container_port_number]
+            action: keep
+            regex: "9100"
+          # Caminho de métricas configurável por anotação (padrão /metrics).
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+            action: replace
+            target_label: __metrics_path__
+            regex: (.+)
+          # O rótulo que importa: o hash do template do pod, posto pelo Argo
+          # Rollouts em cada ReplicaSet (estável e canary têm hashes diferentes).
+          - source_labels: [__meta_kubernetes_pod_label_rollouts_pod_template_hash]
+            action: replace
+            target_label: rollouts_pod_template_hash
+          - source_labels: [__meta_kubernetes_pod_name]
+            action: replace
+            target_label: pod
+          - source_labels: [__meta_kubernetes_pod_label_app]
+            action: replace
+            target_label: app
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: urubu
+  labels:
+    app: prometheus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prometheus
+  template:
+    metadata:
+      labels:
+        app: prometheus
+    spec:
+      serviceAccountName: prometheus
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.14.0
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --storage.tsdb.retention.time=2h
+            - --web.listen-address=:9090
+          ports:
+            - name: web
+              containerPort: 9090
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: web
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /-/healthy
+              port: web
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/prometheus
+              readOnly: true
+            - name: data
+              mountPath: /prometheus
+      volumes:
+        - name: config
+          configMap:
+            name: prometheus-config
+        - name: data
+          emptyDir: {}
+---
+# NodePort 30090 -> mapeado no host em 127.0.0.1:19090 pelo kind-config.yaml.
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: urubu
+  labels:
+    app: prometheus
+spec:
+  type: NodePort
+  selector:
+    app: prometheus
+  ports:
+    - name: web
+      port: 9090
+      targetPort: web
+      nodePort: 30090

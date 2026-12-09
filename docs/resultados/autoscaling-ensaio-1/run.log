@@ -1,0 +1,10 @@
+==> compilando o coletor
+==> Job k6-ramp (STEPS=500,1000,1500, degrau 120s, descida 60s, patamar 150s)
+==> coletor -> C:\Users\Deivison\AppData\Local\Temp/dry/rampa-B-evidencias.csv
+==> esperando o k6 terminar o setup (tokens) e iniciar a rampa
+rampa iniciada: 02:20:10
+==> rampa em andamento (acompanhe: tail -f C:\Users\Deivison\AppData\Local\Temp/dry/rampa-B-evidencias.csv)
+==> coletando mais 20s (redução de réplicas)
+==> auditor completo (check --wait=180s)
+command terminated with exit code 137
+==> arquivos em C:\Users\Deivison\AppData\Local\Temp/dry: rampa-B-{evidencias.csv,k6.txt,degraus.csv,auditor.txt}

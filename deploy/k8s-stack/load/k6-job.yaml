@@ -1,0 +1,43 @@
+# Carga de pagamentos com k6 2.3.0 de DENTRO do cluster (no Windows evita a
+# rede do Docker Desktop no caminho). Usa os mesmos scripts de tests/load.
+#
+# O token é pedido ao Keycloak pelo Service (keycloak:8080); o emissor (iss) sai
+# como http://localhost:28180/realms/urubu (KC_HOSTNAME fixo), exatamente o que
+# o Envoy valida. RATE e DURATION são sobrescritos pelo load.sh.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: k6
+  labels: { app: k6, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels: { app: k6 }
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: k6
+          image: grafana/k6:2.3.0
+          args: ["run", "/scripts/pix.js"]
+          env:
+            - { name: GATEWAY_URL, value: "http://gateway:8080" }
+            - { name: KEYCLOAK_URL, value: "http://keycloak:8080" }
+            - { name: PROMETHEUS_URL, value: "http://prometheus:9090" }
+            - { name: RATE, value: "50" }
+            - { name: DURATION, value: "1m" }
+            - { name: PRE_ALLOCATED_VUS, value: "50" }
+            - { name: MAX_VUS, value: "300" }
+          resources:
+            requests: { cpu: 250m, memory: 128Mi }
+            limits: { cpu: "2", memory: 512Mi }
+          volumeMounts:
+            - { name: scripts, mountPath: /scripts, readOnly: true }
+            - { name: results, mountPath: /scripts/results }
+      volumes:
+        - name: scripts
+          configMap: { name: k6-scripts }
+        - name: results
+          emptyDir: {}

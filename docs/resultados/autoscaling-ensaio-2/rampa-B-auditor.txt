@@ -1,0 +1,191 @@
+{
+  "taken_at": "2026-10-09T05:42:35.007084575Z",
+  "quiescent": false,
+  "ok": false,
+  "invariants": [
+    {
+      "name": "spi_conservation",
+      "ok": true,
+      "detail": "reserves=1499781530 held=218470 initial=1500000000"
+    },
+    {
+      "name": "no_duplicate_settlement",
+      "ok": true,
+      "detail": "duplicate_settlements=0"
+    },
+    {
+      "name": "psp_ledger_matches_balance",
+      "ok": true,
+      "detail": "00000001 ledger=457355322 customers=457355322; 00000002 ledger=463550786 customers=463550786; 00000003 ledger=452502624 customers=452502624"
+    },
+    {
+      "name": "global_conservation",
+      "ok": false,
+      "detail": "not quiescent within 180s: spi awaiting_accept=85 (218470c); spi held=218470c; spi outbox_pending=28; psp 00000001 pending=16544 (42283390c); psp 00000001 accepted=40 (108071c); psp 00000001 outbox_pending=4; psp 00000002 pending=16342 (41806177c); psp 00000002 accepted=29 (66385c); psp 00000002 outbox_pending=2; psp 00000003 pending=16631 (42501701c); psp 00000003 accepted=18 (50238c); psp 00000003 outbox_pending=1"
+    },
+    {
+      "name": "psp_backing",
+      "ok": false,
+      "detail": "not quiescent within 180s: spi awaiting_accept=85 (218470c); spi held=218470c; spi outbox_pending=28; psp 00000001 pending=16544 (42283390c); psp 00000001 accepted=40 (108071c); psp 00000001 outbox_pending=4; psp 00000002 pending=16342 (41806177c); psp 00000002 accepted=29 (66385c); psp 00000002 outbox_pending=2; psp 00000003 pending=16631 (42501701c); psp 00000003 accepted=18 (50238c); psp 00000003 outbox_pending=1"
+    },
+    {
+      "name": "all_final",
+      "ok": false,
+      "detail": "not quiescent within 180s: spi awaiting_accept=85 (218470c); spi held=218470c; spi outbox_pending=28; psp 00000001 pending=16544 (42283390c); psp 00000001 accepted=40 (108071c); psp 00000001 outbox_pending=4; psp 00000002 pending=16342 (41806177c); psp 00000002 accepted=29 (66385c); psp 00000002 outbox_pending=2; psp 00000003 pending=16631 (42501701c); psp 00000003 accepted=18 (50238c); psp 00000003 outbox_pending=1"
+    },
+    {
+      "name": "cross_reconciliation",
+      "ok": false,
+      "detail": "not quiescent within 180s: spi awaiting_accept=85 (218470c); spi held=218470c; spi outbox_pending=28; psp 00000001 pending=16544 (42283390c); psp 00000001 accepted=40 (108071c); psp 00000001 outbox_pending=4; psp 00000002 pending=16342 (41806177c); psp 00000002 accepted=29 (66385c); psp 00000002 outbox_pending=2; psp 00000003 pending=16631 (42501701c); psp 00000003 accepted=18 (50238c); psp 00000003 outbox_pending=1"
+    }
+  ],
+  "spi": {
+    "taken_at": "2026-10-09T05:42:30.914947357Z",
+    "initial_total_cents": 1500000000,
+    "reserves": {
+      "00000001": 499598903,
+      "00000002": 505257689,
+      "00000003": 494924938
+    },
+    "held_cents": 218470,
+    "transfers": {
+      "AWAITING_ACCEPT": {
+        "count": 85,
+        "amount_cents": 218470
+      },
+      "REJECTED": {
+        "count": 2539,
+        "amount_cents": 6486269
+      },
+      "SETTLED": {
+        "count": 1009267,
+        "amount_cents": 2574106691
+      }
+    },
+    "duplicate_settlements": 0,
+    "outbox_pending": 28
+  },
+  "psps": [
+    {
+      "ispb": "00000001",
+      "taken_at": "2026-10-09T05:42:30.911873873Z",
+      "accounts_count": 500,
+      "customer_balance_cents": 457355322,
+      "ledger_balance_cents": 457355322,
+      "outbound": {
+        "COMPLETED": {
+          "count": 398638,
+          "amount_cents": 1016946673
+        },
+        "PENDING": {
+          "count": 16544,
+          "amount_cents": 42283390
+        },
+        "REFUNDED": {
+          "count": 795,
+          "amount_cents": 2046660
+        },
+        "REJECTED": {
+          "count": 0,
+          "amount_cents": 0
+        }
+      },
+      "inbound": {
+        "ACCEPTED": {
+          "count": 40,
+          "amount_cents": 108071
+        },
+        "COMPLETED": {
+          "count": 336433,
+          "amount_cents": 857204026
+        },
+        "REJECTED": {
+          "count": 857,
+          "amount_cents": 2183574
+        }
+      },
+      "outbox_pending": 4
+    },
+    {
+      "ispb": "00000002",
+      "taken_at": "2026-10-09T05:42:30.911894502Z",
+      "accounts_count": 500,
+      "customer_balance_cents": 463550786,
+      "ledger_balance_cents": 463550786,
+      "outbound": {
+        "COMPLETED": {
+          "count": 399035,
+          "amount_cents": 1016255338
+        },
+        "PENDING": {
+          "count": 16342,
+          "amount_cents": 41806177
+        },
+        "REFUNDED": {
+          "count": 833,
+          "amount_cents": 2048447
+        },
+        "REJECTED": {
+          "count": 0,
+          "amount_cents": 0
+        }
+      },
+      "inbound": {
+        "ACCEPTED": {
+          "count": 29,
+          "amount_cents": 66385
+        },
+        "COMPLETED": {
+          "count": 337332,
+          "amount_cents": 861487330
+        },
+        "REJECTED": {
+          "count": 847,
+          "amount_cents": 2183826
+        }
+      },
+      "outbox_pending": 2
+    },
+    {
+      "ispb": "00000003",
+      "taken_at": "2026-10-09T05:42:30.911889996Z",
+      "accounts_count": 500,
+      "customer_balance_cents": 452502624,
+      "ledger_balance_cents": 452502624,
+      "outbound": {
+        "COMPLETED": {
+          "count": 399545,
+          "amount_cents": 1019502970
+        },
+        "PENDING": {
+          "count": 16631,
+          "amount_cents": 42501701
+        },
+        "REFUNDED": {
+          "count": 911,
+          "amount_cents": 2391162
+        },
+        "REJECTED": {
+          "count": 0,
+          "amount_cents": 0
+        }
+      },
+      "inbound": {
+        "ACCEPTED": {
+          "count": 18,
+          "amount_cents": 50238
+        },
+        "COMPLETED": {
+          "count": 335488,
+          "amount_cents": 855371419
+        },
+        "REJECTED": {
+          "count": 835,
+          "amount_cents": 2118869
+        }
+      },
+      "outbox_pending": 1
+    }
+  ]
+}
+command terminated with exit code 1

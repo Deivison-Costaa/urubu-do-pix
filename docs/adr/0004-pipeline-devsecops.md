@@ -51,3 +51,33 @@ O projeto tem cinco serviços, três pessoas commitando e uma entrega final que 
 - O próprio pipeline é a evidência: cada execução fica registrada no GitHub Actions.
 - `cosign verify ghcr.io/deivison-costaa/urubu-do-pix/<serviço> --certificate-identity-regexp 'https://github.com/Deivison-Costaa/urubu-do-pix/.*' --certificate-oidc-issuer https://token.actions.githubusercontent.com`
 - P03: um deploy de versão com erro induzido no antifraude volta sozinho para a versão anterior (C7).
+
+## Revisão no Projeto 03 (2026-12)
+
+**O que mudou.**
+
+- **Imagem única.** No P02, um Dockerfile com `--build-arg SERVICO` gerava uma imagem por serviço. Agora uma só imagem traz todos os binários de `cmd/*` (`deploy/docker/Dockerfile`: build em `golang:1.27.4-alpine`, execução em `gcr.io/distroless/static-debian12:nonroot`), e cada serviço escolhe o seu pelo `entrypoint`. O healthcheck é o binário `/app/healthcheck`, porque a imagem não tem curl nem shell. Assim o build, o scan, o SBOM e a assinatura são feitos uma vez, e o Compose, o canary e o autoscaling usam exatamente a mesma imagem.
+- **Pipeline unificado.** O `ci.yml` do P02 e o do protótipo viraram um só (detalhes em [.github/README-ci.md](../../.github/README-ci.md)):
+
+| Job | O que faz |
+|---|---|
+| `go` | `gofmt`, `go mod tidy -diff`, `go vet` (também com as tags `integration`, `e2e`, `chaos` e `canary`), testes com `-race` e cobertura, e os testes de integração com Testcontainers |
+| `lint` | golangci-lint 2.15.0 com o `.golangci.yml` unido (inclui o gosec) |
+| `seguranca` | govulncheck 1.9.0 e Trivy 0.75.0 no repositório (vulnerabilidades, segredos e configuração), com as exceções justificadas em `.trivyignore.yaml` |
+| `imagem` | build da imagem única, Trivy na imagem e SBOM SPDX (Syft) |
+| `ambiente` | sobe o Compose inteiro, roda o teste de fumaça e o `make e2e` |
+| `publicar` | só no push para a `main` do repositório oficial: GHCR, SBOM e proveniência SLSA anexados, assinatura keyless com Cosign 3 |
+
+- **Mantidos do P02:** actions fixadas por SHA, permissões mínimas (`packages: write` e `id-token: write` só em `publicar`), Dependabot semanal (Go, imagens e actions), Go no patch mais recente (`1.27.x`) e `concurrency` que não cancela a publicação na `main`.
+- **Saíram:** o upload de SARIF para o *code scanning* e o gosec num job à parte, que o protótipo tinha. O upload exige GitHub Advanced Security num repositório privado; o gosec continua dentro do golangci-lint.
+- **Não implementado:** a política de admissão que só aceitaria imagens assinadas. O canary e o autoscaling rodam em clusters kind locais, com a imagem carregada por `kind load docker-image`, sem registro; a assinatura é verificável no GHCR, mas nada no cluster a exige. Fica como evolução.
+
+**Verificação da assinatura:**
+
+```bash
+cosign verify ghcr.io/deivison-costaa/urubu-do-pix:<tag> \
+  --certificate-identity-regexp 'https://github.com/Deivison-Costaa/urubu-do-pix/.*' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+**Verificado antes do envio:** o workflow passou no actionlint sem apontamentos; o lint unido terminou com zero apontamentos; os comandos do Trivy, rodados localmente com o mesmo `.trivyignore.yaml`, não acharam vulnerabilidade HIGH ou CRITICAL com correção disponível, nem no repositório nem na imagem. As execuções no GitHub Actions ficam registradas no próprio repositório.

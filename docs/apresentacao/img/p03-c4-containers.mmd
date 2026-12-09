@@ -1,0 +1,45 @@
+flowchart LR
+    cliente["👤 <b>Cliente</b>"]
+
+    subgraph borda["Borda (rede borda)"]
+        direction TB
+        kc["<b>keycloak</b><br/><i>[Keycloak 26.8]</i><br/>OIDC, emite JWT"]
+        gw["<b>gateway</b><br/><i>[Envoy 1.39]</i><br/>JWT, rate limit"]
+        opa["<b>opa</b><br/><i>[OPA 1.21]</i><br/>autorização em Rego"]
+    end
+
+    subgraph bancos["Bancos: mesmo código, um por banco"]
+        direction TB
+        pspA["<b>psp-a</b> Carcará<br/><i>[Go]</i>"]
+        pspB["<b>psp-b</b> Gavião<br/><i>[Go]</i>"]
+        pspC["<b>psp-c</b> Coruja<br/><i>[Go]</i>"]
+    end
+
+    subgraph nucleo["Núcleo (rede nucleo)"]
+        direction TB
+        dict["<b>dict</b><br/><i>[Go + Redis]</i><br/>chave Pix → conta"]
+        af["<b>antifraude</b><br/><i>[Go, sem estado]</i>"]
+        rp[["<b>redpanda</b><br/><i>[API Kafka]</i><br/>pix.orders, pix.responses,<br/>pix.psp.&lt;ISPB&gt;, DLQs"]]
+        spi["<b>spi</b><br/><i>[Go]</i><br/>SAGA e reservas"]
+        aud["<b>auditor</b><br/><i>[Go]</i><br/>7 invariantes"]
+    end
+
+
+    cliente -- "login" --> kc
+    cliente -- "HTTP + JWT" --> gw
+    gw -- "ext_authz" --> opa
+    gw --> bancos
+    bancos --> dict
+    bancos -- "disjuntor<br/>e hedging" --> af
+    bancos <-- "Kafka,<br/>via outbox" --> rp
+    rp <--> spi
+    aud --> spi
+
+    classDef pessoa fill:#08427b,stroke:#052e56,color:#fff
+    classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+    classDef apoio fill:#85bbf0,stroke:#5d82a8,color:#0b2a4a
+    class cliente pessoa
+    class kc,gw,opa,pspA,pspB,pspC,dict,af,rp,spi,aud container
+    style borda fill:#f5f8fc,stroke:#2e6295
+    style bancos fill:#f5f8fc,stroke:#2e6295,stroke-dasharray: 3 3
+    style nucleo fill:#f5f8fc,stroke:#2e6295

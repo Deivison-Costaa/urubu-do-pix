@@ -1,0 +1,21 @@
+# Cluster kind do experimento de canary (critério C7).
+#
+#   kind create cluster --config deploy/k8s/kind-config.yaml
+#   kind delete cluster --name urubu-canary
+#
+# Versões fixadas: kind v0.33.0, Kubernetes v1.35.8 (imagem com digest, como
+# recomenda o kind) e kubectl v1.35.9. Ficamos na linha 1.35 porque é a que o
+# Argo Rollouts v1.9.1 acompanha de perto.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: urubu-canary
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0
+    # Expõe o Prometheus do cluster em http://127.0.0.1:19090 (NodePort 30090).
+    # Fica em 19090 para não colidir com o Prometheus do Compose (9090).
+    extraPortMappings:
+      - containerPort: 30090
+        hostPort: 19090
+        listenAddress: "127.0.0.1"
+        protocol: TCP

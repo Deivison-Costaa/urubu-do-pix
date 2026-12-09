@@ -1,0 +1,203 @@
+# HPA por CPU (metrics-server). Ver docs/arquitetura/autoscaling.md.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: psp-a
+  labels: { app: psp-a, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: psp-a }
+  minReplicas: 1
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+  behavior:
+    scaleUp:
+      # Sobe rápido: sem janela de estabilização, dobra ou soma até 4 pods a cada 15 s.
+      stabilizationWindowSeconds: 0
+      selectPolicy: Max
+      policies:
+        - { type: Percent, value: 100, periodSeconds: 15 }
+        - { type: Pods, value: 4, periodSeconds: 15 }
+    scaleDown:
+      # Desce com cautela curta (60 s, para a demonstração): no máximo metade dos pods a cada 30 s.
+      stabilizationWindowSeconds: 60
+      selectPolicy: Min
+      policies:
+        - { type: Percent, value: 50, periodSeconds: 30 }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: psp-b
+  labels: { app: psp-b, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: psp-b }
+  minReplicas: 1
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+  behavior:
+    scaleUp:
+      # Sobe rápido: sem janela de estabilização, dobra ou soma até 4 pods a cada 15 s.
+      stabilizationWindowSeconds: 0
+      selectPolicy: Max
+      policies:
+        - { type: Percent, value: 100, periodSeconds: 15 }
+        - { type: Pods, value: 4, periodSeconds: 15 }
+    scaleDown:
+      # Desce com cautela curta (60 s, para a demonstração): no máximo metade dos pods a cada 30 s.
+      stabilizationWindowSeconds: 60
+      selectPolicy: Min
+      policies:
+        - { type: Percent, value: 50, periodSeconds: 30 }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: psp-c
+  labels: { app: psp-c, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: psp-c }
+  minReplicas: 1
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+  behavior:
+    scaleUp:
+      # Sobe rápido: sem janela de estabilização, dobra ou soma até 4 pods a cada 15 s.
+      stabilizationWindowSeconds: 0
+      selectPolicy: Max
+      policies:
+        - { type: Percent, value: 100, periodSeconds: 15 }
+        - { type: Pods, value: 4, periodSeconds: 15 }
+    scaleDown:
+      # Desce com cautela curta (60 s, para a demonstração): no máximo metade dos pods a cada 30 s.
+      stabilizationWindowSeconds: 60
+      selectPolicy: Min
+      policies:
+        - { type: Percent, value: 50, periodSeconds: 30 }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: dict
+  labels: { app: dict, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: dict }
+  minReplicas: 1
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+  behavior:
+    scaleUp:
+      # Sobe rápido: sem janela de estabilização, dobra ou soma até 4 pods a cada 15 s.
+      stabilizationWindowSeconds: 0
+      selectPolicy: Max
+      policies:
+        - { type: Percent, value: 100, periodSeconds: 15 }
+        - { type: Pods, value: 4, periodSeconds: 15 }
+    scaleDown:
+      # Desce com cautela curta (60 s, para a demonstração): no máximo metade dos pods a cada 30 s.
+      stabilizationWindowSeconds: 60
+      selectPolicy: Min
+      policies:
+        - { type: Percent, value: 50, periodSeconds: 30 }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: antifraude
+  labels: { app: antifraude, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: antifraude }
+  minReplicas: 1
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+  behavior:
+    scaleUp:
+      # Sobe rápido: sem janela de estabilização, dobra ou soma até 4 pods a cada 15 s.
+      stabilizationWindowSeconds: 0
+      selectPolicy: Max
+      policies:
+        - { type: Percent, value: 100, periodSeconds: 15 }
+        - { type: Pods, value: 4, periodSeconds: 15 }
+    scaleDown:
+      # Desce com cautela curta (60 s, para a demonstração): no máximo metade dos pods a cada 30 s.
+      stabilizationWindowSeconds: 60
+      selectPolicy: Min
+      policies:
+        - { type: Percent, value: 50, periodSeconds: 30 }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: gateway
+  labels: { app: gateway, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: gateway }
+  minReplicas: 1
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+  behavior:
+    scaleUp:
+      # Sobe rápido: sem janela de estabilização, dobra ou soma até 4 pods a cada 15 s.
+      stabilizationWindowSeconds: 0
+      selectPolicy: Max
+      policies:
+        - { type: Percent, value: 100, periodSeconds: 15 }
+        - { type: Pods, value: 4, periodSeconds: 15 }
+    scaleDown:
+      # Desce com cautela curta (60 s, para a demonstração): no máximo metade dos pods a cada 30 s.
+      stabilizationWindowSeconds: 60
+      selectPolicy: Min
+      policies:
+        - { type: Percent, value: 50, periodSeconds: 30 }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: opa
+  labels: { app: opa, app.kubernetes.io/part-of: urubu-do-pix }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: opa }
+  minReplicas: 1
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+  behavior:
+    scaleUp:
+      # Sobe rápido: sem janela de estabilização, dobra ou soma até 4 pods a cada 15 s.
+      stabilizationWindowSeconds: 0
+      selectPolicy: Max
+      policies:
+        - { type: Percent, value: 100, periodSeconds: 15 }
+        - { type: Pods, value: 4, periodSeconds: 15 }
+    scaleDown:
+      # Desce com cautela curta (60 s, para a demonstração): no máximo metade dos pods a cada 30 s.
+      stabilizationWindowSeconds: 60
+      selectPolicy: Min
+      policies:
+        - { type: Percent, value: 50, periodSeconds: 30 }
