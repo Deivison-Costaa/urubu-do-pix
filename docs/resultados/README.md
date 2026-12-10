@@ -30,6 +30,10 @@ Notebook com Intel Core i7-13650HX, 15 GB de RAM e SSD NVMe de 512 GB com btrfs,
 | [caos-notebook-2026-11.txt](caos-notebook-2026-11.txt) | `make chaos` | 6/6 passaram; C4 em 5,1 s, C5 em 330 ms |
 | [c3-carga-notebook-2026-11.txt](c3-carga-notebook-2026-11.txt) | `make load`, com amostras do disco a cada 5 s | C3 **não passou**: p99 de 3,4 s (6,9 s na primeira rodada), com 0 erros. Depois de ~66 GB gravados, o disco perdeu velocidade de escrita e o SPI ficou três vezes mais lento. A análise está no cabeçalho do arquivo e em [limites conhecidos](../arquitetura/fluxos-e-falhas.md#limites-conhecidos) |
 
+## Duas máquinas: PC e notebook, 09/12/2026
+
+Medição exploratória, fora dos critérios: o sistema dividido entre o PC e o notebook, pelo Wi-Fi e pela internet (Tailscale). A 300 Pix/s, todos os cenários terminaram com 0 erros e o auditor OK; a mediana quase não muda, e a cauda cresce quando o banco Coruja sai do PC. Inclui uma partição de rede real, não planejada, de 23 min. Método, números e ressalvas em [distribuido/README.md](distribuido/README.md).
+
 ## Histórico de outubro de 2026 (protótipo)
 
 | Arquivo | O que é | Data | Resultado | Vale hoje |
