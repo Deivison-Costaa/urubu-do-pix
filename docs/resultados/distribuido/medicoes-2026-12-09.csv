@@ -1,0 +1,6 @@
+cenario,descricao,modo_notebook,taxa_pix_s,duracao_min,pix_enviados,erros,auditor,criacao_p50_ms,criacao_p99_ms,servidor_p50_ms,servidor_p95_ms,servidor_p99_ms,cliente_p90_ms,cliente_p99_ms
+S1,tudo no PC,,300,3,54000,0,7/7 OK,6.1,8.8,36,50,89,212,215
+S2,sistema no PC e k6 no notebook pelo Wi-Fi,economia,300,3,54000,0,7/7 OK,9.4,52.7,36,55,91,264,307
+S2,sistema no PC e k6 no notebook pelo Wi-Fi,desempenho,300,3,54000,0,7/7 OK,9.3,103.0,36,62,92,223,328
+S3,Coruja (psp-c e o Postgres dele) no notebook e o resto no PC,economia,300,3,54000,0,7/7 OK,6.5,119.9,52,449,907,413,617
+S3,Coruja (psp-c e o Postgres dele) no notebook e o resto no PC,desempenho,300,3,54000,0,7/7 OK,7.1,70.9,44,186,439,233,440
