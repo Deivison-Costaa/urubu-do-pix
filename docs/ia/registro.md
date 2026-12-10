@@ -17,6 +17,16 @@ Uma entrada por tarefa, da mais recente para a mais antiga:
 
 ## Entradas
 
+### 2026-12-10: medições em duas máquinas e slides finais do Projeto 03
+- **Integrante:** Deivison Costa (pedido e verificação)
+- **Ferramenta e modelo:** Claude Code, modelo Claude Opus 5.5; o redesenho dos slides foi feito por um subagente, com o mesmo modelo, e revisado pelo agente principal
+- **Parte do trabalho:** testes e análise (o sistema dividido entre o PC e o notebook, pelo Wi-Fi e pela internet, com Tailscale), documentação ([distribuido/README.md](../resultados/distribuido/README.md)) e os slides: tema visual, gráficos gerados a partir dos arquivos de resultado (`docs/apresentacao/graficos/gerar.py`), revisão dos nomes e das notas de fala
+- **Contexto fornecido:** os roteiros de carga e o auditor do repositório, as duas máquinas, os arquivos de `docs/resultados/` e o pedido de slides mais apresentáveis, com gráficos para as métricas. Regras: todo número dos slides precisa vir de um arquivo de resultado; nada sai do PC sem confirmação do Deivison
+- **Resultado:**
+  - Aceito: três cenários a 300 Pix/s por 3 min, todos com 0 erros e o auditor OK; o teste pela internet (20 Pix/s pelo 4G); os 23 slides, com 8 gráficos e diagramas e as notas de fala de cada integrante.
+  - Encontrado sem planejar: durante um dos cenários, o notebook trocou de rede Wi-Fi e ficou 23 min fora. O prazo de aceite devolveu 4.206 Pix ao pagador, e o auditor deu 7/7 OK no fim, com 102.893 transferências reconciliadas. O cenário foi medido de novo, com o notebook estável.
+  - Erros da própria IA, pegos na revisão: o slide do autoscaling dizia 8 para 20 réplicas, e o CSV da rampa mostra 21; um número que não estava no repositório (do travamento do PC em outubro) saiu do slide; e a IA chegou a afirmar que a divisão da latência por sentido estava corrigida pela diferença de relógio entre as máquinas (~58 ms), o que não estava. Por isso, o slide usa só o p99 geral e o do cliente.
+
 ### 2026-11-30: preparação do Projeto 03
 - **Integrante:** Deivison Costa (pedido e verificação); cada integrante revisa e envia a parte da própria frente
 - **Ferramenta e modelo:** Claude Code, modelo Claude Opus 5.5, executando um plano escrito antes, com um registro de decisões a cada tarefa
