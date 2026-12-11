@@ -387,25 +387,7 @@ A mediana quase não muda; a cauda cresce quando o Coruja sai do PC.
 
 <!-- Apoio: medição exploratória, fora dos critérios, 3 min por cenário. S3 é o psp-c e o Postgres dele no notebook; o resto fica no PC. Os relógios das duas máquinas diferem ~58 ms, então valem o p99 geral e o do cliente, não a divisão por sentido. Economia contra desempenho em S2 é ruído do Wi-Fi. Mediana no servidor de 36 a 52 ms em todos os cenários. Método e tabela completa em docs/resultados/distribuido/README.md. -->
 
----
-
-<!-- _header: '**Giancarlo**' -->
-
-## Uma partição de verdade, sem planejar
-
-Durante um S3, o notebook trocou de rede Wi-Fi e ficou **23 min fora**. O prazo de aceite fez o trabalho dele.
-
-<div class="numeros">
-<div class="numero"><b>4.206</b><span>Pix devolvidos ao pagador pelo prazo de aceite</span></div>
-<div class="numero"><b>102.893</b><span>transferências reconciliadas quando o Coruja voltou</span></div>
-<div class="numero azul"><b>7/7</b><span>invariantes OK: nada em dobro, dinheiro conservado</span></div>
-</div>
-
-<p class="nota" style="margin-top: 36px;"><strong>Pela internet, com Tailscale:</strong> notebook no 4G do celular, PC em casa, relay em São Paulo. Ping médio de 172 ms, criação com p99 de 265 ms, 0 erros a 20 Pix/s.</p>
-
-<!-- Giancarlo (30 s): E veio uma falha de rede de verdade, sem planejar: durante um S3, o notebook trocou de rede Wi-Fi e ficou 23 minutos fora. O prazo de aceite fez o trabalho dele, e 4.206 Pix voltaram para quem pagou. Quando o notebook voltou, o Coruja reprocessou o que estava pendente, e o auditor deu os sete invariantes OK, com 102.893 transferências reconciliadas. -->
-
-<!-- Apoio: pelo Tailscale, a criação teve p50 de 171 ms. Fonte: docs/resultados/distribuido/README.md. -->
+<!-- Apoio, se perguntarem de falha de rede: durante um S3, o notebook trocou de rede Wi-Fi e ficou 23 min fora. O prazo de aceite devolveu 4.206 Pix a quem pagou; na volta, o auditor deu 7/7 OK, com 102.893 transferências reconciliadas. Pela internet, com Tailscale: ping médio de 172 ms, criação com p50 de 171 ms e p99 de 265 ms, 0 erros a 20 Pix/s. -->
 
 ---
 
