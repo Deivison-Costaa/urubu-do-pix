@@ -536,71 +536,79 @@ def regiao(ax, x, y, w, h, nome):
     ax.text(x + 12, y + h - 10, nome, fontproperties=F_TEXTO_B, fontsize=17, color=COR["grafite"], ha="left", va="top")
 
 
+def linha(ax, pts, cor=None, estilo="-", larg=2):
+    """Seta com cotovelos: segmentos retos e a ponta no último."""
+    cor = cor or COR["nanquim"]
+    xs = [p[0] for p in pts[:-1]]
+    ys = [p[1] for p in pts[:-1]]
+    ax.plot(xs, ys, color=cor, linewidth=larg, linestyle=estilo, solid_capstyle="butt")
+    seta(ax, pts[-2], pts[-1], cor=cor, estilo=estilo, larg=larg)
+
+
 def d_containers(saida: Path):
-    """Modelo C4, nível 2: os containers do compose.yaml e como se falam."""
+    """Modelo C4, nível 2: os containers do compose.yaml e como se falam.
+
+    As setas saem do grupo dos bancos porque os três fazem as mesmas chamadas.
+    """
     W, H = 1136, 500
     fig = figura(W, H)
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, W)
     ax.set_ylim(0, H)
     ax.axis("off")
+    azul, trac = COR["azul"], (0, (5, 3))
 
-    # regiões (as redes do Compose)
-    regiao(ax, 122, 52, 224, 440, "Borda (rede borda)")
-    regiao(ax, 378, 52, 224, 440, "Bancos (PSPs)")
-    regiao(ax, 736, 52, 400, 440, "Núcleo (rede nucleo)")
-
-    linhas = [384, 280, 176]  # base das caixas, de cima para baixo
-    hc = 66
-    meio = [y + hc / 2 for y in linhas]
-
-    caixa(ax, 0, meio[1] - 29, 96, 58, "Cliente", fundo=COR["nanquim"], borda=COR["nanquim"], texto=COR["papel"])
+    regiao(ax, 136, 150, 206, 346, "Borda")
+    regiao(ax, 424, 150, 220, 346, "Bancos (PSPs)")
+    regiao(ax, 774, 338, 360, 158, "Consultas antes do débito")
+    regiao(ax, 774, 150, 360, 158, "Liquidação")
 
     # borda
-    caixa(ax, 134, linhas[0], 200, hc, "keycloak", "OIDC, emite o JWT")
-    caixa(ax, 134, linhas[1], 200, hc, "gateway", "Envoy: JWT, rate limit")
-    caixa(ax, 134, linhas[2], 200, hc, "opa", "autoriza (Rego)")
+    caixa(ax, 148, 392, 182, 62, "Keycloak", "login, emite o JWT")
+    caixa(ax, 148, 278, 182, 62, "Gateway", "Envoy")
+    caixa(ax, 148, 164, 182, 62, "OPA", "autoriza (Rego)")
+    caixa(ax, 2, 280, 92, 58, "Cliente", fundo=COR["nanquim"], borda=COR["nanquim"], texto=COR["papel"])
+    linha(ax, [(46, 338), (46, 423), (148, 423)])
+    rotulo(ax, 92, 428, "login")
+    seta(ax, (94, 309), (148, 309))
+    rotulo(ax, 46, 272, "HTTP\n+ JWT", va="top")
+    seta(ax, (239, 340), (239, 392))
+    rotulo(ax, 248, 366, "chaves", ha="left", va="center")
+    seta(ax, (239, 278), (239, 226))
+    rotulo(ax, 248, 252, "pode?", ha="left", va="center")
 
     # bancos
-    for (t, s_), y in zip([("psp-a  Carcará", "ISPB 00000001"), ("psp-b  Gavião", "ISPB 00000002"),
-                           ("psp-c  Coruja", "ISPB 00000003")], linhas):
-        caixa(ax, 390, y, 200, hc, t, s_)
-    rotulo(ax, 490, 118, "mesmo código, um\nPostgres por banco", va="center")
+    for (t, y) in [("psp-a  Carcará", 392), ("psp-b  Gavião", 316), ("psp-c  Coruja", 240)]:
+        caixa(ax, 436, y, 196, 62, t, "Go + PostgreSQL")
+    rotulo(ax, 534, 194, "mesmo código,\num PostgreSQL por banco", va="center")
+    seta(ax, (330, 309), (424, 309))
+    rotulo(ax, 383, 314, "mTLS")
 
-    # núcleo: duas colunas
-    c1, w1 = 748, 182
-    c2, w2 = 966, 160
-    caixa(ax, c1, linhas[0], w1, hc, "dict", "chave Pix, Redis")
-    caixa(ax, c1, linhas[1], w1, hc, "antifraude", "sem estado")
-    caixa(ax, c1, 112, w1, linhas[2] + hc - 112, "redpanda", "API Kafka\npix.orders\npix.responses\npix.psp.<ISPB>", tam_sub=16)
-    caixa(ax, c2, 150, w2, hc, "spi", "SAGA e reservas", fundo="#dbe7f6", borda=COR["azul"])
-    caixa(ax, c2, linhas[0], w2, hc, "auditor", "7 invariantes")
-    rotulo(ax, c2 + w2 / 2, 140, "spi e dict com\nPostgres próprio", va="top")
+    # consultas
+    caixa(ax, 786, 352, 164, 96, "DICT", "chave Pix → conta\nPostgreSQL + Redis")
+    caixa(ax, 962, 352, 162, 96, "Antifraude", "nota de risco\nsem estado")
+    seta(ax, (644, 400), (774, 400))
+    rotulo(ax, 710, 405, "HTTP + mTLS")
 
-    # HTTP com mTLS: linha cheia; Kafka: tracejada azul
-    seta(ax, (60, meio[1] + 29), (134, meio[0]))
-    rotulo(ax, 84, meio[0] - 6, "login", ha="right", va="top")
-    seta(ax, (96, meio[1]), (134, meio[1]))
-    rotulo(ax, 48, meio[1] - 36, "HTTP\n+ JWT", va="top")
-    seta(ax, (234, linhas[1]), (234, linhas[2] + hc))
-    rotulo(ax, 242, (linhas[1] + linhas[2] + hc) / 2, "ext_authz", ha="left", va="center")
-    seta(ax, (334, meio[1]), (390, meio[1]))
-    seta(ax, (590, meio[0]), (c1, meio[0]))
-    rotulo(ax, (590 + c1) / 2, meio[0] + 5, "síncrono")
-    seta(ax, (590, meio[1]), (c1, meio[1]))
-    rotulo(ax, (590 + c1) / 2, meio[1] + 5, "circuit breaker\ne hedging")
-    seta(ax, (590, meio[2]), (c1, meio[2]), cor=COR["azul"], estilo=(0, (5, 3)), ambos=True)
-    rotulo(ax, (590 + c1) / 2, meio[2] + 6, "Outbox", cor=COR["azul"], negrito=True)
-    seta(ax, (c1 + w1, 180), (c2, 180), cor=COR["azul"], estilo=(0, (5, 3)), ambos=True)
-    seta(ax, (c2 + w2 / 2, linhas[0]), (c2 + w2 / 2, 150 + hc), larg=1.5)
-    rotulo(ax, c2 + w2 / 2 + 8, (linhas[0] + 150 + hc) / 2, "só lê,\nvia mTLS", ha="left", va="center")
+    # liquidação
+    caixa(ax, 786, 164, 154, 96, "Redpanda", "fila de mensagens\n(API Kafka)")
+    caixa(ax, 978, 164, 144, 96, "SPI", "SAGA e reservas\nGo + PostgreSQL", fundo="#dbe7f6", borda=azul)
+    seta(ax, (644, 212), (786, 212), cor=azul, estilo=trac, ambos=True)
+    rotulo(ax, 710, 218, "Outbox e Inbox", cor=azul, negrito=True)
+    seta(ax, (940, 212), (978, 212), cor=azul, estilo=trac, ambos=True)
 
-    # legenda e observabilidade
-    ax.plot([122, 160], [20, 20], color=COR["nanquim"], linewidth=2)
-    rotulo(ax, 168, 20, "HTTP com mTLS", ha="left", va="center")
-    ax.plot([318, 356], [20, 20], color=COR["azul"], linewidth=2, linestyle=(0, (5, 3)))
-    rotulo(ax, 364, 20, "mensagem pelo Kafka (o que mexe em saldo)", ha="left", va="center")
-    rotulo(ax, W, 20, "Prometheus, Grafana e Jaeger observam todos", ha="right", va="center")
+    # auditor
+    caixa(ax, 786, 62, 154, 62, "Auditor", "7 invariantes")
+    linha(ax, [(786, 93), (534, 93), (534, 150)])
+    linha(ax, [(940, 93), (1050, 93), (1050, 164)])
+    rotulo(ax, 661, 98, "só lê, com mTLS")
+
+    # legenda
+    ax.plot([136, 174], [18, 18], color=COR["nanquim"], linewidth=2)
+    rotulo(ax, 182, 18, "chamada direta", ha="left", va="center")
+    ax.plot([318, 356], [18, 18], color=azul, linewidth=2, linestyle=trac)
+    rotulo(ax, 364, 18, "mensagem pelo Kafka (o que mexe em saldo)", ha="left", va="center")
+    rotulo(ax, W - 2, 18, "Prometheus, Grafana e Jaeger observam todos", ha="right", va="center")
     salvar(fig, saida / "arquitetura-containers")
 
 

@@ -82,7 +82,9 @@ Ana, do **Banco Carcará**, envia **R$ 100** para Carla, do **Banco Gavião**. S
 
 ![w:1136 centro](graficos/arquitetura-containers.svg)
 
-<!-- Deivison (20 s): São cinco serviços em Go; o PSP roda em três instâncias, uma por banco, e cada serviço tem o próprio PostgreSQL. Chamada síncrona, com mTLS, só no DICT e no antifraude. O que mexe em saldo anda por mensagem, pelo Redpanda. -->
+<!-- Deivison (25 s): Um Pix entra pelo gateway, que confere o token e o passa ao banco do cliente. O banco consulta o DICT e o antifraude, e debita. Daí em diante, o que mexe em saldo anda por mensagem, pelo Redpanda, até o SPI, que liquida. O auditor só lê, para provar que nenhum centavo sumiu. -->
+
+<!-- Apoio: são cinco serviços em Go (PSP, SPI, DICT, antifraude e auditor); o PSP roda em três instâncias, uma por banco. Cada PSP, o SPI e o DICT têm o próprio PostgreSQL; o antifraude e o auditor não guardam dados. Do cliente ao gateway é HTTP com JWT; do gateway para dentro, as chamadas entre serviços usam mTLS. Desenho completo em docs/arquitetura/c4-containers.md. -->
 
 ---
 
