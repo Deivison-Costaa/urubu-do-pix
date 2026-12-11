@@ -115,20 +115,6 @@ O **hold** bloqueia o valor antes do aceite: liquidar vira uma mudança local no
 
 ---
 
-<!-- _header: '**Deivison** ADR-0009 e ADR-0010' -->
-
-## O C3 falhou primeiro
-
-Dois gargalos, achados sob carga com trace e `pg_stat_activity`.
-
-![w:1136 centro](graficos/c3-p99-antes-depois.svg)
-
-<!-- Deivison (20 s): A primeira medição do C3 falhou: p99 de 27 segundos, para uma meta de 2. Os testes passavam; o gargalo só apareceu sob carga, com trace e pg_stat_activity. Tiramos o pg_notify da Outbox e dividimos a reserva em 16 partes, e o p99 caiu para 0,234 segundo. -->
-
-<!-- Apoio: o pg_notify na transação da Outbox segurava um lock global do banco até o fsync; com o relay por polling, 1.576 → 6.535 commits/s (benchmark do ADR-0009). Uma linha de reserva por banco era disputada por todo pagamento; com a reserva em 16 partes, p99 de 197 → 19,4 ms (benchmark do ADR-0010). -->
-
----
-
 <!-- _header: '**Deivison**' -->
 
 ## C3: mesma mediana, cauda maior
@@ -137,7 +123,9 @@ As duas medições passam na meta de 2 s; a causa da cauda maior não foi isolad
 
 ![w:1136 centro](graficos/c3-percentis.svg)
 
-<!-- Deivison (25 s): A versão final mediu 0,954 segundo, mais que os 0,234 de outubro. Mas a mediana é a mesma, 211 milissegundos no cliente: só a cauda cresceu. Entre as duas medições mudaram o Compose e o ambiente; a causa não foi isolada, e as duas passam no C3. Passo para o Giancarlo. -->
+<!-- Deivison (30 s): O C3 pede 99% dos pagamentos em até 2 segundos, a 300 Pix por segundo. Na primeira medição ele falhou, com 27 segundos; corrigimos dois gargalos. Aqui, o laranja é outubro, já corrigido: 0,234 segundo. O azul é a versão final: 0,954. O Pix típico não mudou; só os mais lentos pioraram, e a causa não foi isolada. As duas medições passam. Passo para o Giancarlo. -->
+
+<!-- Apoio, os dois gargalos: o pg_notify na transação da Outbox segurava um lock global do banco até o fsync; com o relay por polling, 1.576 → 6.535 commits/s (benchmark do ADR-0009). Uma linha de reserva por banco era disputada por todo pagamento; com a reserva em 16 partes, p99 de 197 → 19,4 ms (benchmark do ADR-0010). -->
 
 <!-- Apoio: entre outubro e novembro mudaram o Compose (redes segmentadas e containers endurecidos) e o ambiente (oito containers de outros projetos no mesmo Docker). O p90 no cliente também é o mesmo (213 e 214 ms). Cresceram o p99 no servidor (0,234 → 0,954 s) e o p99 da criação do Pix (45,7 → 96,3 ms). Vale a medição de novembro. Fonte: docs/resultados/README.md. -->
 
