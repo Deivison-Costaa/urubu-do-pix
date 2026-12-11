@@ -24,7 +24,7 @@ Em cada cenário, o k6 enviou **300 Pix/s por 3 min (54.000 Pix)**, e o auditor 
 
 ## Resultados
 
-Todos os cenários terminaram com **0 erros** e o **auditor 7/7 OK**. Os números estão em [medicoes-2026-12-09.csv](medicoes-2026-12-09.csv), que é a fonte do gráfico do slide "O sistema em duas máquinas" da apresentação.
+Todos os cenários terminaram com **0 erros** e o **auditor 7/7 OK**. Os números estão em [medicoes-2026-12-09.csv](medicoes-2026-12-09.csv), que é a fonte do gráfico [distribuido.svg](../../apresentacao/graficos/distribuido.svg).
 
 | Cenário | Notebook | Criação p50 / p99 | Fim a fim no servidor p50 / p95 / p99 | Fim a fim no cliente p90 / p99 |
 |---|---|---|---|---|
