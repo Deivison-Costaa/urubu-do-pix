@@ -26,6 +26,7 @@ Uma entrada por tarefa, da mais recente para a mais antiga:
   - Aceito: três cenários a 300 Pix/s por 3 min, todos com 0 erros e o auditor OK; o teste pela internet (20 Pix/s pelo 4G); os 23 slides, com 8 gráficos e diagramas e as notas de fala de cada integrante.
   - Encontrado sem planejar: durante um dos cenários, o notebook trocou de rede Wi-Fi e ficou 23 min fora. O prazo de aceite devolveu 4.206 Pix ao pagador, e o auditor deu 7/7 OK no fim, com 102.893 transferências reconciliadas. O cenário foi medido de novo, com o notebook estável.
   - Erros da própria IA, pegos na revisão: o slide do autoscaling dizia 8 para 20 réplicas, e o CSV da rampa mostra 21; um número que não estava no repositório (do travamento do PC em outubro) saiu do slide; e a IA chegou a afirmar que a divisão da latência por sentido estava corrigida pela diferença de relógio entre as máquinas (~58 ms), o que não estava. Por isso, o slide usa só o p99 geral e o do cliente.
+  - Ajuste em 11/12, a pedido do Deivison: saiu o slide "O que mudou desde o Projeto 02", para encurtar a apresentação, que ficou com 22 slides.
 
 ### 2026-11-30: preparação do Projeto 03
 - **Integrante:** Deivison Costa (pedido e verificação); cada integrante revisa e envia a parte da própria frente

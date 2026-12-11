@@ -86,25 +86,6 @@ Ana, do **Banco Carcará**, envia **R$ 100** para Carla, do **Banco Gavião**. S
 
 ---
 
-<!-- _header: '**Deivison** ADR-0006' -->
-
-## O que mudou desde o Projeto 02
-
-| | Projeto 02 | Projeto 03 |
-|---|---|---|
-| Código | esqueletos dos serviços | protótipo de outubro feito com agentes de IA, revisado pela equipe e dividido por frente |
-| Bancos | Alfa e Beta | Carcará, Gavião e Coruja |
-| Liquidação | debita a reserva depois do aceite | bloqueia o valor antes do aceite (hold) |
-| Erro na fila | DLQ depois de N tentativas | retry sem limite; DLQ só para erro permanente |
-| Borda | Envoy com rate limit | JWT do Keycloak, OPA e mTLS entre todos os serviços |
-| Decisões | 5 ADRs | 14 ADRs: os 5 do P02, revisados, e 9 novos |
-
-<p class="nota">Ficaram do P02 as redes segmentadas, os containers endurecidos, o CI e o teste de fumaça. O uso de IA está declarado no README e em <code>docs/ia/registro.md</code>.</p>
-
-<!-- Deivison (20 s): O código veio de um protótipo de outubro, feito com agentes de IA e revisado pela equipe. O ADR-0006 explica a decisão: portar para os nomes do P02 reescreveria cerca de 45 mil linhas. O uso de IA está declarado no README. -->
-
----
-
 <!-- _header: '**Deivison** ADR-0001' -->
 
 ## SAGA orquestrada pelo SPI, com hold
@@ -128,7 +109,7 @@ O **hold** bloqueia o valor antes do aceite: liquidar vira uma mudança local no
 </div>
 </div>
 
-<!-- Deivison (35 s): Esta é a mudança principal. O Carcará debita a Ana e grava a ordem na Outbox, na mesma transação. O SPI bloqueia o valor na reserva do Carcará, o hold, e pede o aceite ao Gavião. Com o valor bloqueado, o aceite não falha por falta de saldo, e liquidar vira uma mudança local no SPI. Se o Gavião recusa ou passa o prazo de 10 segundos, o valor volta para a Ana. -->
+<!-- Deivison (35 s): Desde o Projeto 02, a mudança principal é o hold. O Carcará debita a Ana e grava a ordem na Outbox, na mesma transação. O SPI bloqueia o valor na reserva do Carcará, o hold, e pede o aceite ao Gavião. Com o valor bloqueado, o aceite não falha por falta de saldo, e liquidar vira uma mudança local no SPI. Se o Gavião recusa ou passa o prazo de 10 segundos, o valor volta para a Ana. -->
 
 <!-- Apoio: o prazo de aceite é gravado e comparado no banco do SPI, então o relógio dos containers não importa; uma varredura a cada segundo devolve o que venceu. A Carla só recebe depois da liquidação. -->
 
