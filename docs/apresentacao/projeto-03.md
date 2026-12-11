@@ -82,7 +82,9 @@ Ana, do **Banco Carcará**, envia **R$ 100** para Carla, do **Banco Gavião**. S
 
 ![w:1136 centro](graficos/arquitetura-containers.svg)
 
-<!-- Deivison (20 s): São cinco serviços em Go; o PSP roda em três instâncias, uma por banco, e cada serviço tem o próprio PostgreSQL. Chamada síncrona, com mTLS, só no DICT e no antifraude. O que mexe em saldo anda por mensagem, pelo Redpanda. -->
+<!-- Deivison (25 s): Um Pix entra pelo gateway, que confere o token e o passa ao banco do cliente. O banco consulta o DICT e o antifraude, e debita. Daí em diante, o que mexe em saldo anda por mensagem, pelo Redpanda, até o SPI, que liquida. O auditor só lê, para provar que nenhum centavo sumiu. -->
+
+<!-- Apoio: são cinco serviços em Go (PSP, SPI, DICT, antifraude e auditor); o PSP roda em três instâncias, uma por banco. Cada PSP, o SPI e o DICT têm o próprio PostgreSQL; o antifraude e o auditor não guardam dados. Do cliente ao gateway é HTTP com JWT; do gateway para dentro, as chamadas entre serviços usam mTLS. Desenho completo em docs/arquitetura/c4-containers.md. -->
 
 ---
 
@@ -377,23 +379,9 @@ De **8 para 21** réplicas; p99 ≤ 2 s só até **~500 Pix/s**. O teto é o dis
 
 <!-- _header: '**Giancarlo**' -->
 
-## O sistema em duas máquinas (09/12)
-
-A mediana quase não muda; a cauda cresce quando o Coruja sai do PC.
-
-![w:1136 centro](graficos/distribuido.svg)
-
-<!-- Giancarlo (35 s): Depois, em 9 de dezembro, dividimos o sistema em duas máquinas, ligadas por Wi-Fi, a 300 Pix por segundo. No S2, só o gerador de carga foi para o notebook; no S3, o banco Coruja inteiro, com Kafka e mTLS pelo Wi-Fi. A mediana quase não muda, mas a cauda cresce no S3: cada Pix com o Coruja atravessa a rede várias vezes. Zero erros e auditor OK em todos. -->
-
-<!-- Apoio: medição exploratória, fora dos critérios, 3 min por cenário. S3 é o psp-c e o Postgres dele no notebook; o resto fica no PC. Os relógios das duas máquinas diferem ~58 ms, então valem o p99 geral e o do cliente, não a divisão por sentido. Economia contra desempenho em S2 é ruído do Wi-Fi. Mediana no servidor de 36 a 52 ms em todos os cenários. Método e tabela completa em docs/resultados/distribuido/README.md. -->
-
----
-
-<!-- _header: '**Giancarlo**' -->
-
 ## Uma partição de verdade, sem planejar
 
-Durante um S3, o notebook trocou de rede Wi-Fi e ficou **23 min fora**. O prazo de aceite fez o trabalho dele.
+Com o banco Coruja em outra máquina, a rede caiu no meio do teste: **23&nbsp;min&nbsp;fora**. O prazo de aceite fez o trabalho dele.
 
 <div class="numeros">
 <div class="numero"><b>4.206</b><span>Pix devolvidos ao pagador pelo prazo de aceite</span></div>
@@ -403,7 +391,9 @@ Durante um S3, o notebook trocou de rede Wi-Fi e ficou **23 min fora**. O prazo 
 
 <p class="nota" style="margin-top: 36px;"><strong>Pela internet, com Tailscale:</strong> notebook no 4G do celular, PC em casa, relay em São Paulo. Ping médio de 172 ms, criação com p99 de 265 ms, 0 erros a 20 Pix/s.</p>
 
-<!-- Giancarlo (30 s): E veio uma falha de rede de verdade, sem planejar: durante um S3, o notebook trocou de rede Wi-Fi e ficou 23 minutos fora. O prazo de aceite fez o trabalho dele, e 4.206 Pix voltaram para quem pagou. Quando o notebook voltou, o Coruja reprocessou o que estava pendente, e o auditor deu os sete invariantes OK, com 102.893 transferências reconciliadas. -->
+<!-- Giancarlo (35 s): Em 9 de dezembro, dividimos o sistema em duas máquinas, com o banco Coruja no notebook. E veio uma falha de rede de verdade, sem planejar: o notebook trocou de Wi-Fi e ficou 23 minutos fora. O prazo de aceite fez o trabalho dele, e 4.206 Pix voltaram para quem pagou. Quando o notebook voltou, o Coruja reprocessou o que estava pendente, e o auditor deu os sete invariantes OK, com 102.893 transferências reconciliadas. -->
+
+<!-- Apoio, se perguntarem das duas máquinas: foram 300 Pix/s por 3 min em cada cenário, com 0 erros e auditor OK em todos. A mediana no servidor quase não muda (36 a 52 ms); com o Coruja fora do PC, o p99 sobe de 89 ms para até 907 ms, porque cada Pix com ele atravessa o Wi-Fi várias vezes. Medição exploratória, fora dos critérios. -->
 
 <!-- Apoio: pelo Tailscale, a criação teve p50 de 171 ms. Fonte: docs/resultados/distribuido/README.md. -->
 
