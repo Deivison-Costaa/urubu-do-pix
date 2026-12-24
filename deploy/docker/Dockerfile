@@ -8,7 +8,7 @@
 # ---------------------------------------------------------------------------
 # Estágio de build
 # ---------------------------------------------------------------------------
-FROM golang:1.27.4-alpine AS builder
+FROM golang:1.27.5-alpine AS builder
 
 # Usa só o toolchain da imagem; nunca tenta baixar outro durante o build.
 ENV GOTOOLCHAIN=local \
